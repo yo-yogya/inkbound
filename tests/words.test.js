@@ -60,7 +60,7 @@ describe('Phase 1 Task 2: word list loading and validation', () => {
       expect(enableWordSet.has('zyzzyvas')).toBe(true);
 
       // 2-letter words exist in raw ENABLE list but must be filtered out
-      expect(rawWordsText.startsWith('aa\n')).toBe(true);
+      expect(rawWordsText).toMatch(/^aa\r?\n/);
       expect(enableWordSet.has('aa')).toBe(false);
       expect(enableWordSet.has('ab')).toBe(false);
 
@@ -104,13 +104,15 @@ describe('Phase 1 Task 2: word list loading and validation', () => {
     });
 
     it('rejects when HTTP response is not ok (!response.ok)', async () => {
+      const textSpy = vi.fn(async () => '<html>cat dog</html>');
       const mockFetch404 = vi.fn(async () => ({
         ok: false,
         status: 404,
-        text: async () => 'Not Found',
+        text: textSpy,
       }));
 
       await expect(loadWordList(mockFetch404)).rejects.toThrow(/404/);
+      expect(textSpy).not.toHaveBeenCalled();
 
       const mockFetchNull = vi.fn(async () => null);
       await expect(loadWordList(mockFetchNull)).rejects.toThrow();
