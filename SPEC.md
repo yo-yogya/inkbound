@@ -10,14 +10,17 @@ Plain JavaScript (ES modules), HTML canvas, Vite, Vitest. No backend, no LLMs, n
 ## Rules
 
 ### Words
-- Lowercase a-z only, 3 letters or more, checked against the ENABLE word list.
+- Lowercase a-z only, 3 letters or more, checked against the ENABLE word list (strip whitespace and `\r` from each line of `words.txt`).
 - Enter submits, Backspace edits. A word can be used once per fight.
-- A rejected word costs nothing and does not reset the combo.
+- Uppercase letters are lowercased while typing; non-a-z keys are ignored (Backspace and Enter still work).
+- A rejected word costs nothing and does not reset the combo; show the rejection reason and keep the input editable.
 
 ### Fight
 - Player HP: 100, restored before each fight. Key wear carries over for the whole run.
 - The monster's attack line types itself out one letter at a time.
 - Submitting at least one valid word before the line finishes blocks the attack. Every valid word deals damage.
+- A blocked attack line finishes typing, and more words can be submitted until it ends, followed by the 1.5 s pause.
+- Each fight starts with a 1.5 s pause. Typing is allowed during the pause, but Enter does nothing.
 - An unblocked attack deals 15 damage.
 - 1.5 s pause between attacks. Attack lines are 30-50 characters.
 - HP 0 ends the run. Beating all 3 monsters wins it.
@@ -33,17 +36,18 @@ Plain JavaScript (ES modules), HTML canvas, Vite, Vitest. No backend, no LLMs, n
 - multiplier = min(3, 1 + 0.25 × (chain − 1))
 - damage = round(word length × multiplier)
 - Any other valid word restarts the chain at 1.
-- If the required letter's key is broken, the next word may start with any letter and keeps the chain.
-- Every 5th chain step fully repairs the most worn key.
+- Chain resets at the start of each fight.
+- If the required letter's key is broken, the next word may start with any letter and keeps (increments) the chain.
+- Every 5th chain step (5, 10, 15, ...) sets wear to 0 on the key with the highest wear/durability ratio, including broken keys (ties: most uses, then alphabetical).
 
 ### Wear and Tear
 - Each letter in an accepted word adds 1 wear to its key, repeats included.
 - Durability: 18 for a e i o u, 12 for all others.
-- Cracked at 70% wear or more. Broken at 100%: the key does nothing and plays a jam sound.
+- Cracked at 70% wear or more (visual and audio only). Broken at 100%: the key does nothing and plays a jam sound.
 - At most 5 broken keys, at most 1 of them a vowel. A key over either limit stops at durability − 1.
 
 ### It learns
-Track for each letter: times used, and average ms since the previous keypress (ignore gaps over 2000 ms).
+Track for each letter: times used, and average ms since the previous keypress (ignore gaps over 2000 ms). Stats are cumulative across the run: `uses` counts letters in accepted words, while `totalMs` and `samples` count every a-z keypress on a working key (excluding gaps over 2000 ms).
 
 Before monsters 2 and 3:
 - **Armour:** the most used unbroken letter. Words containing it deal half damage, rounded up.
@@ -78,5 +82,7 @@ tests/             Vitest (QA)
 3. Fight state: damage (length only), monster HP, win and loss. Each attack is a plain countdown of line length × charMs. Done when tests cover a win and a loss.
 4. Keyboard input. Done when typing, Backspace and Enter work.
 5. Minimal canvas screen: both HP values, input and countdown. Done when monster 1 can be beaten or can win.
+
+Phase 1 details: attack length is random from 30 to 50, with an injectable random function for tests. Beating monster 1 sets `phase` to `'won'`.
 
 Not in Phase 1: letter-by-letter display, combo, wear, adaptation, art and sound.
