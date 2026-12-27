@@ -55,3 +55,24 @@
 - Phase 1 Tasks 3–5: fight state & countdown logic, keyboard input, and minimal canvas screen.
 - Post-Phase 1 features: letter-by-letter attack display, combo chain/repair, key wear & tear, monster adaptation, art, and sound.
 - Remaining minor UI flow details (e.g., whether `intro` displays before Monster 1 as well as Monsters 2–3, and exact `menu`/`intro`/`won`/`lost` advance keys/buttons) to clarify before UI phase work.
+
+## Phase 1, Task 3 — Fight State, Damage & Countdown (`task/3-fight-state`)
+
+### What changed
+- Implemented pure, DOM-free, timer-free fight state management in `src/core/fight.js` (Gameplay role):
+  - `pickAttackLength(randomFn)` selects an integer length in `[30, 50]` using an injectable random function.
+  - `createFightState()` initializes Monster 1 (`Blot`, HP `60`, `charMs: 120`), player HP `100`, empty `used` Set, and the initial `1500 ms` fight-start pause.
+  - `advanceFight(state, dtMs, randomFn)` steps pause and plain countdown (`length * charMs`) timers from passed-in `dtMs`, applies `15` unblocked damage on completion (`phase: 'lost'` immediately at `0` HP), and transitions completed attacks back into the `1500 ms` pause.
+  - `submitWord(state, word, wordSet)` ignores `Enter` during the `1500 ms` pause, validates via `validateWord`, records rejection reasons without penalty, adds accepted words to `state.used`, deals `word.length` damage, sets `attack.blocked = true` while letting the line finish, and immediately sets `phase: 'won'` when Monster 1 reaches `0` HP.
+- Added 16 unit tests in `tests/fight.test.js` (QA role) covering initial state, injectable RNG countdowns, pause `Enter` rejection, blocking while the line keeps running, rejected word handling, loss at `0` player HP, immediate win at `0` monster HP, and the no-DOM / no-real-timer constraint.
+- Verified `npm test` (41 passed), `npm run build`, and `npm run dev` (HTTP 200).
+
+### Files changed
+- `DEVLOG.md`
+- `src/core/fight.js`
+- `tests/fight.test.js`
+
+### What is still open
+- Phase 1 Tasks 4–5: keyboard input handling (`src/core/` or input controller + tests) and minimal canvas screen (`src/ui/`).
+- Post-Phase 1 features: letter-by-letter attack display, combo chain/repair, key wear & tear, monster adaptation (`src/adapt/`), art, and sound.
+- Minor UI flow details (`menu`/`intro`/`won`/`lost` screen transitions) to clarify before full UI work.
