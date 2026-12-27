@@ -76,3 +76,26 @@
 - Phase 1 Tasks 4–5: keyboard input handling (`src/core/` or input controller + tests) and minimal canvas screen (`src/ui/`).
 - Post-Phase 1 features: letter-by-letter attack display, combo chain/repair, key wear & tear, monster adaptation (`src/adapt/`), art, and sound.
 - Minor UI flow details (`menu`/`intro`/`won`/`lost` screen transitions) to clarify before full UI work.
+
+## Phase 1, Task 4 — Keyboard Input (`task/4-keyboard-input`)
+
+### What changed
+- Implemented pure, DOM-free keyboard input handling in `src/core/input.js` (Gameplay role):
+  - `handleKeyInput(state, keyOrEvent, wordSet)` accepts `a-z` / `A-Z` (lowercased) and `Backspace` during active attacks and the `1500 ms` pause, clearing `state.rejection` on edit.
+  - Ignores non-`a-z` keys, modifier shortcuts (`Ctrl`, `Meta`, `Alt`), and inputs outside `'fight'`.
+  - Routes `Enter` to `submitWord(state, state.input, wordSet)`: does nothing during the `1500 ms` pause, clears `state.input` on accepted words, and keeps `state.input` editable with `state.rejection` set on rejected words.
+- Implemented DOM `'keydown'` listener wiring in `src/ui/keyboard.js` (UI/Art role; removed `src/ui/.gitkeep`):
+  - `attachKeyboard(target, getState, getWordSet, onChange)` calls `preventDefault()` on unmodified fight input keys (`a-z`/`A-Z`, `Backspace`, `Enter`), delegates to `handleKeyInput`, triggers `onChange` when handled, and returns a `detach()` cleanup function.
+- Added 39 unit tests in `tests/keyboard.test.js` (QA role) covering typing/lowercasing, ignored keys/modifiers, `Backspace`, `Enter` accept/reject/pause cases, end-of-fight ignoring, `attachKeyboard` event/cleanup behavior, and the no-DOM constraint on `src/core/input.js`.
+- Verified `npm test` (80 passed), `npm run build`, and `npm run dev` (HTTP 200).
+
+### Files changed
+- `DEVLOG.md`
+- `src/core/input.js`
+- `src/ui/keyboard.js` (removed `src/ui/.gitkeep`)
+- `tests/keyboard.test.js`
+
+### What is still open
+- Phase 1 Task 5: minimal canvas screen (`src/ui/` + wiring in `src/main.js`) displaying both HP values, input, and countdown so Monster 1 can be beaten or can win.
+- Post-Phase 1 features: letter-by-letter attack display, combo chain/repair, key wear & tear, monster adaptation (`src/adapt/`), art, and sound.
+- Minor UI flow details (`menu`/`intro`/`won`/`lost` screen transitions) to clarify before full UI work.
