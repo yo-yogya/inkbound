@@ -1,5 +1,7 @@
 import { CONFIG } from '../config.js';
+import { adaptMonster } from '../adapt/adapt.js';
 import { validateWord } from './words.js';
+import { pickAttackLine } from './placeholders.js';
 import {
   createKeys,
   isBroken,
@@ -13,11 +15,12 @@ import {
  *
  * @param {number} [length=0] Character length of the attack line.
  * @param {number} [totalMs=0] Total countdown duration in milliseconds.
+ * @param {string} [text=''] Attack line text when using attack lines.
  * @returns {{ text: string, shown: number, blocked: boolean, length: number, totalMs: number, remainingMs: number }}
  */
-function createAttackState(length = 0, totalMs = 0) {
+export function createAttackState(length = 0, totalMs = 0, text = '') {
   return {
-    text: '',
+    text,
     shown: 0,
     blocked: false,
     length,
@@ -27,12 +30,42 @@ function createAttackState(length = 0, totalMs = 0) {
 }
 
 /**
+ * Reset per-fight fields (HP, attack, pause, combo, used words, input, rejection)
+ * while preserving run-level fields such as `keys`, `monster`, and monster indices.
+ *
+ * @param {object} state Fight or run state object to update in place.
+ * @returns {object} Updated state object.
+ */
+export function resetFightRound(state) {
+  state.hp = CONFIG.fight.playerMaxHp;
+  state.attack = createAttackState();
+  state.pauseMs = CONFIG.fight.attackPauseMs;
+  state.chain = 0;
+  state.lastLetter = null;
+  state.lastKeyTimeMs = null;
+  state.used = new Set();
+  state.input = '';
+  state.rejection = null;
+  return state;
+}
+
+/**
  * Start the next monster attack countdown on the given fight state.
+ * Uses a monster-specific line from `ATTACK_LINES` when `state.useAttackLines` is true,
+ * or a plain character-length countdown otherwise.
  *
  * @param {object} state Fight state to update.
- * @param {() => number} randomFn Random number generator returning a value in [0, 1).
+ * @param {() => number} [randomFn=Math.random] Random number generator returning a value in [0, 1).
  */
-function startNextAttack(state, randomFn) {
+export function startNextAttack(state, randomFn = Math.random) {
+  if (state.useAttackLines) {
+    const text = pickAttackLine(state.monsterIndex, randomFn);
+    const length = text.length;
+    const totalMs = length * state.monster.charMs;
+    state.attack = createAttackState(length, totalMs, text);
+    return;
+  }
+
   const length = pickAttackLength(randomFn);
   const totalMs = length * state.monster.charMs;
   state.attack = createAttackState(length, totalMs);
@@ -55,35 +88,40 @@ export function pickAttackLength(randomFn = Math.random) {
 }
 
 /**
- * Create the initial fight state for Monster 1 (`CONFIG.monsters[0]`).
- * Every fight begins with the configured pause (`CONFIG.fight.attackPauseMs`).
+ * Create the initial fight state for a monster encounter.
+ * Defaults remain backward-compatible with single-monster Phase 1 fights
+ * (`monsterIndex: 0`, `totalMonsters: 1`, `useAttackLines: false`).
  *
+ * @param {object} [options={}] Optional fight configuration overrides.
+ * @param {number} [options.monsterIndex=0] Zero-based index into `CONFIG.monsters`.
+ * @param {number} [options.totalMonsters=1] Total monsters in the encounter or run.
+ * @param {boolean} [options.useAttackLines=false] Whether attacks reveal placeholder line text.
+ * @param {Record<string, object>} [options.keys=createKeys()] Key state map for the run.
+ * @param {object | null} [options.monster=null] Optional pre-built monster state override.
  * @returns {object} Initial fight state object.
  */
-export function createFightState() {
-  const monsterConfig = CONFIG.monsters[0];
+export function createFightState(options = {}) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const {
+    monsterIndex = 0,
+    totalMonsters = 1,
+    useAttackLines = false,
+    keys = createKeys(),
+    monster = null,
+  } = opts;
+  const monsterConfig = CONFIG.monsters[monsterIndex] ?? CONFIG.monsters[0];
+  const resolvedMonster = monster ?? adaptMonster(monsterConfig, monsterIndex, keys);
 
-  return {
+  const state = {
     phase: 'fight',
-    hp: CONFIG.fight.playerMaxHp,
-    keys: createKeys(),
-    monster: {
-      name: monsterConfig.name,
-      hp: monsterConfig.hp,
-      maxHp: monsterConfig.hp,
-      charMs: monsterConfig.charMs,
-      armour: null,
-      targets: [],
-    },
-    attack: createAttackState(),
-    chain: 0,
-    lastLetter: null,
-    lastKeyTimeMs: null,
-    used: new Set(),
-    input: '',
-    pauseMs: CONFIG.fight.attackPauseMs,
-    rejection: null,
+    keys,
+    monster: resolvedMonster,
+    monsterIndex,
+    totalMonsters,
+    useAttackLines: Boolean(useAttackLines),
   };
+
+  return resetFightRound(state);
 }
 
 /**
@@ -133,6 +171,18 @@ export function advanceFight(state, dtMs, randomFn = Math.random) {
       const step = Math.min(state.attack.remainingMs, remainingDt);
       state.attack.remainingMs -= step;
       remainingDt -= step;
+
+      if (typeof state.attack.text === 'string' && state.attack.text.length > 0) {
+        state.attack.shown =
+          state.monster.charMs > 0
+            ? Math.min(
+                state.attack.text.length,
+                Math.floor(
+                  (state.attack.totalMs - state.attack.remainingMs) / state.monster.charMs + 1e-9
+                )
+              )
+            : state.attack.text.length;
+      }
 
       if (state.attack.remainingMs === 0) {
         if (!state.attack.blocked) {
@@ -219,7 +269,18 @@ export function submitWord(state, word, wordSet) {
   state.attack.blocked = true;
 
   if (state.monster.hp <= 0) {
-    state.phase = 'won';
+    const currentIndex = typeof state.monsterIndex === 'number' ? state.monsterIndex : 0;
+    const totalMonsters = typeof state.totalMonsters === 'number' ? state.totalMonsters : 1;
+    const nextIndex = currentIndex + 1;
+
+    if (nextIndex < totalMonsters && nextIndex < CONFIG.monsters.length) {
+      state.monsterIndex = nextIndex;
+      state.monster = adaptMonster(CONFIG.monsters[nextIndex], nextIndex, state.keys);
+      resetFightRound(state);
+      state.phase = 'intro';
+    } else {
+      state.phase = 'won';
+    }
   }
 
   return { accepted: true, reason: null, damage };

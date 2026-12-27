@@ -183,3 +183,25 @@
 ### What is still open
 - Phase 2 Task 3: Multi-monster progression (`Blot` -> `Smudge` -> `The Redactor`), letter-by-letter attack lines (`attack.text` / `attack.shown`), and phase transitions (`menu`, `intro`, `fight`, `won`, `lost`).
 - Phase 2 Task 4: Full UI/Art & procedural Web Audio (keyboard wear display, combo/adaptation/attack-line rendering, menus/intro/end screens, jam/typewriter sounds).
+
+## Phase 2, Task 3 — Multi-Monster Run, Attack Lines & Phases (`task/8-run-and-attack-lines`)
+
+### What changed
+- Created pure, DOM-free placeholder content in `src/core/placeholders.js` (Gameplay role): `TUTORIAL_TEXT`, `MONSTER_FLAVOUR` (3 entries), `ATTACK_LINES` (4 lines per monster, all `37–42` chars within `[30, 50]`), and `pickAttackLine(monsterIndex, randomFn)`.
+- Updated `src/core/fight.js` (Gameplay role):
+  - Added `createAttackState`, `resetFightRound`, and optional run parameters (`monsterIndex`, `totalMonsters`, `useAttackLines`, `keys`, `monster`) on `createFightState` (preserving Phase 1 single-monster defaults).
+  - Updated `startNextAttack` and `advanceFight` to populate `attack.text` and reveal `attack.shown` one character per `charMs` (including fractional adapted `charMs` via `+ 1e-9` float guard).
+  - Updated `submitWord` so defeating Monster 1 or 2 adapts the next monster via `adaptMonster`, restores `hp` to `100`, resets round-scoped fields (`chain`, `lastLetter`, `lastKeyTimeMs`, `used`, `input`, `rejection`), keeps cumulative `keys`, and sets `phase = 'intro'`; defeating Monster 3 sets `phase = 'won'`.
+- Created pure run-lifecycle orchestration in `src/core/run.js` (Gameplay role): `createRunState()` (starting on `'menu'`), `advancePhase(state)` (`'menu' -> 'intro' -> 'fight'`, and `'won'/'lost' -> 'intro'` full reset), and `getIntroData(state)`.
+- Added 10 unit & full-run integration tests in `tests/run.test.js` (QA role) covering placeholder line bounds, letter-by-letter `attack.shown` stepping, full 3-monster adaptive runs (`Blot -> Smudge -> The Redactor -> won`), mid-run loss, restarts, and no-DOM constraints.
+- Verified `npm test` (145 passed across 8 files), `npm run build`, and `npm run dev` (HTTP 200).
+
+### Files changed
+- `DEVLOG.md`
+- `src/core/placeholders.js`
+- `src/core/fight.js`
+- `src/core/run.js`
+- `tests/run.test.js`
+
+### What is still open
+- Phase 2 Task 4: Full UI/Art & procedural Web Audio (`src/ui/` + `src/core/input.js` phase action / click support — wiring `createRunState()`, typewriter keyboard wear visual, letter-by-letter attack line rendering, combo & adaptation intro displays, `menu`/`intro`/`won`/`lost` screens, and Web Audio sound effects) + full Chrome E2E verification.
