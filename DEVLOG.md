@@ -205,3 +205,31 @@
 
 ### What is still open
 - Phase 2 Task 4: Full UI/Art & procedural Web Audio (`src/ui/` + `src/core/input.js` phase action / click support — wiring `createRunState()`, typewriter keyboard wear visual, letter-by-letter attack line rendering, combo & adaptation intro displays, `menu`/`intro`/`won`/`lost` screens, and Web Audio sound effects) + full Chrome E2E verification.
+
+## Phase 2, Task 4 — Full UI/Art, Typewriter Keyboard, Screens & Sound (`task/9-full-ui-and-audio`)
+
+### What changed
+- Updated `index.html` to size `<canvas id="game">` to `800×600` (`cursor: pointer`).
+- Updated `src/core/input.js` (Gameplay role) and `src/ui/keyboard.js` (UI/Art role) so unmodified `Enter` advances non-fight phases (`menu -> intro -> fight`, `won`/`lost -> intro`) via `advancePhase(state)`.
+- Implemented zero-dependency procedural Web Audio synthesis in `src/ui/sound.js` (UI/Art role): `createSoundController` with `unlock`, `playType`, `playJam`, `playCracked`, `playAccept`, `playReject`, `playRepair`, `playHit`, `playVictory`, and `playDefeat` (graceful no-op fallback when `AudioContext` is absent).
+- Upgraded `src/ui/canvas.js` (UI/Art role) across all 5 phases (`menu`, `intro` tutorial and learned `Armour`/`Speed`/`Targets`, `fight` with letter-by-letter attack line, combo/next-letter/repair indicators, active adaptation badges, and 3-row QWERTY wear/cracked/broken keyboard monitor, plus `won`/`lost` summary screens with `Input:`/`Rejected:` hidden).
+- Updated `src/ui/app.js` (UI/Art role) to drive `createRunState()`, handle canvas `click` phase navigation, emit transition-diffed audio cues, and manage RAF lifecycle across fights and restarts cleanly.
+- Updated `tests/keyboard.test.js` & `tests/canvas.test.js` and added `tests/sound.test.js` (QA role) — 157 tests passing across 9 test files.
+- Completed full E2E Chrome DevTools playtest (`menu -> Blot intro/fight -> Smudge intro/fight with learned traits -> The Redactor intro/fight -> YOU WIN -> Play Again restart`) with 17/17 HTTP 200 requests, 0 console errors/warnings, and verified cracked/broken QWERTY visuals.
+
+### Files changed
+- `DEVLOG.md`
+- `index.html`
+- `src/core/input.js`
+- `src/ui/keyboard.js`
+- `src/ui/sound.js`
+- `src/ui/canvas.js`
+- `src/ui/app.js`
+- `tests/keyboard.test.js`
+- `tests/canvas.test.js`
+- `tests/sound.test.js`
+
+### What is still open
+- Pending approval to merge `task/9-full-ui-and-audio` into `main` (completing Phase 2 and the full `SPEC.md` feature set).
+- User replacement of final monster flavour text, attack lines, and tutorial copy in `src/core/placeholders.js` (currently short placeholders per instructions).
+- Optional future polish: adding ARIA/button semantics for `<canvas id="game">` if screen-reader focus is desired, and running `npm run build` / zipping `dist/` for itch.io upload.

@@ -1,15 +1,17 @@
 import { submitWord } from './fight.js';
 import { isBroken, recordKeyTiming } from './keys.js';
+import { advancePhase } from './run.js';
 
 const LETTER_KEY_PATTERN = /^[a-zA-Z]$/;
+const ADVANCEABLE_PHASES = new Set(['menu', 'intro', 'won', 'lost']);
 
 /**
  * Create a standardized input handling result object.
  *
- * @param {boolean} handled Whether the key input was processed by the fight.
- * @param {'letter' | 'jammed' | 'backspace' | 'enter' | 'ignored'} action Input action category.
- * @param {{ accepted: boolean, reason: string | null, damage: number } | null} [result=null] Submission result for Enter, or null.
- * @returns {{ handled: boolean, action: 'letter' | 'jammed' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
+ * @param {boolean} handled Whether the key input was processed.
+ * @param {'letter' | 'jammed' | 'backspace' | 'enter' | 'phase' | 'ignored'} action Input action category.
+ * @param {{ accepted: boolean, reason: string | null, damage: number } | null} [result=null] Submission result for Enter during fight, or null.
+ * @returns {{ handled: boolean, action: 'letter' | 'jammed' | 'backspace' | 'enter' | 'phase' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
  */
 function createInputResult(handled, action, result = null) {
   return { handled, action, result };
@@ -43,25 +45,32 @@ function extractKeyInfo(keyOrEvent) {
 }
 
 /**
- * Handle a single key press or key-event-like input for the active fight state.
- * Accepts a-z / A-Z letters (lowercased), Backspace, and Enter.
+ * Handle a single key press or key-event-like input for the current game state.
+ * Outside `'fight'`, pressing `'Enter'` on `'menu'`, `'intro'`, `'won'`, or `'lost'`
+ * advances the phase via `advancePhase` and returns `action: 'phase'`.
+ * During `'fight'`, accepts a-z / A-Z letters (lowercased), Backspace, and Enter.
  * Broken letter keys return `action: 'jammed'` without altering input, rejection, or timing.
- * Ignores inputs when not in the `'fight'` phase, when Ctrl/Meta/Alt modifiers
- * are held, or for any unsupported key.
+ * Ignores inputs when state is missing, when Ctrl/Meta/Alt modifiers are held,
+ * or for any unsupported key or non-advanceable non-fight key press.
  *
  * @param {object} state Current game/fight state.
  * @param {string | { key?: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean }} keyOrEvent Key name or key-event-like object.
  * @param {Set<string>} wordSet Dictionary of valid words.
  * @param {number | null} [nowMs=null] Optional timestamp in milliseconds for keypress timing.
- * @returns {{ handled: boolean, action: 'letter' | 'jammed' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
+ * @returns {{ handled: boolean, action: 'letter' | 'jammed' | 'backspace' | 'enter' | 'phase' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
  */
 export function handleKeyInput(state, keyOrEvent, wordSet, nowMs = null) {
-  if (!state || state.phase !== 'fight') {
+  const { key, hasModifier } = extractKeyInfo(keyOrEvent);
+  if (!state || hasModifier || typeof key !== 'string') {
     return createInputResult(false, 'ignored');
   }
 
-  const { key, hasModifier } = extractKeyInfo(keyOrEvent);
-  if (hasModifier || typeof key !== 'string') {
+  if (state.phase !== 'fight') {
+    if (key === 'Enter' && ADVANCEABLE_PHASES.has(state.phase)) {
+      advancePhase(state);
+      return createInputResult(true, 'phase');
+    }
+
     return createInputResult(false, 'ignored');
   }
 

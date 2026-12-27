@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { CONFIG } from '../src/config.js';
 import { parseWordList } from '../src/core/words.js';
 import { createFightState, advanceFight } from '../src/core/fight.js';
+import { createRunState } from '../src/core/run.js';
 import { handleKeyInput } from '../src/core/input.js';
 import { attachKeyboard } from '../src/ui/keyboard.js';
 
@@ -337,8 +338,55 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
     });
   });
 
-  describe('handleKeyInput: won and lost phases', () => {
-    it('ignores letters, Backspace, and Enter when state.phase is won', () => {
+  describe('handleKeyInput: non-fight phases (menu, intro, won, lost)', () => {
+    it("advances 'menu' -> 'intro' -> 'fight' on unmodified Enter while ignoring non-Enter and modified Enter", () => {
+      const state = createRunState();
+      expect(state.phase).toBe('menu');
+
+      for (const phase of ['menu', 'intro']) {
+        state.phase = phase;
+        state.input = '';
+        state.rejection = null;
+
+        for (const ignored of [
+          'a',
+          'Z',
+          'Backspace',
+          ' ',
+          'Tab',
+          { key: 'Enter', ctrlKey: true },
+          { key: 'Enter', metaKey: true },
+          { key: 'Enter', altKey: true },
+        ]) {
+          expect(handleKeyInput(state, ignored, enableWordSet)).toEqual({
+            handled: false,
+            action: 'ignored',
+            result: null,
+          });
+          expect(state.phase).toBe(phase);
+          expect(state.input).toBe('');
+          expect(state.rejection).toBeNull();
+        }
+      }
+
+      state.phase = 'menu';
+      expect(handleKeyInput(state, 'Enter', enableWordSet)).toEqual({
+        handled: true,
+        action: 'phase',
+        result: null,
+      });
+      expect(state.phase).toBe('intro');
+
+      expect(handleKeyInput(state, { key: 'Enter', shiftKey: true }, enableWordSet)).toEqual({
+        handled: true,
+        action: 'phase',
+        result: null,
+      });
+      expect(state.phase).toBe('fight');
+      expect(state.pauseMs).toBe(CONFIG.fight.attackPauseMs);
+    });
+
+    it("ignores letters, Backspace, other keys, and modified Enter on 'won', and restarts to 'intro' on unmodified Enter", () => {
       const state = createActiveFightState();
       state.monster.hp = 3;
       state.input = 'cat';
@@ -351,29 +399,44 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       state.input = 'keep';
       state.rejection = 'unknown';
 
-      expect(handleKeyInput(state, 'a', enableWordSet)).toEqual({
-        handled: false,
-        action: 'ignored',
-        result: null,
-      });
-      expect(handleKeyInput(state, 'Backspace', enableWordSet)).toEqual({
-        handled: false,
-        action: 'ignored',
-        result: null,
-      });
-      expect(handleKeyInput(state, 'Enter', enableWordSet)).toEqual({
-        handled: false,
-        action: 'ignored',
-        result: null,
-      });
+      for (const ignored of [
+        'a',
+        'Backspace',
+        ' ',
+        'Tab',
+        { key: 'Enter', ctrlKey: true },
+        { key: 'Enter', metaKey: true },
+        { key: 'Enter', altKey: true },
+      ]) {
+        expect(handleKeyInput(state, ignored, enableWordSet)).toEqual({
+          handled: false,
+          action: 'ignored',
+          result: null,
+        });
+      }
 
+      expect(state.phase).toBe('won');
       expect(state.input).toBe('keep');
       expect(state.rejection).toBe('unknown');
       expect(state.used.size).toBe(1);
       expect(state.monster.hp).toBe(0);
+
+      expect(handleKeyInput(state, 'Enter', enableWordSet)).toEqual({
+        handled: true,
+        action: 'phase',
+        result: null,
+      });
+      expect(state.phase).toBe('intro');
+      expect(state.monsterIndex).toBe(0);
+      expect(state.monster.name).toBe(CONFIG.monsters[0].name);
+      expect(state.monster.hp).toBe(CONFIG.monsters[0].hp);
+      expect(state.hp).toBe(CONFIG.fight.playerMaxHp);
+      expect(state.input).toBe('');
+      expect(state.rejection).toBeNull();
+      expect(state.used.size).toBe(0);
     });
 
-    it('ignores letters, Backspace, and Enter when state.phase is lost', () => {
+    it("ignores letters, Backspace, other keys, and modified Enter on 'lost', and restarts to 'intro' on unmodified Enter", () => {
       const state = createFightState();
       const rng = () => 0;
 
@@ -387,26 +450,40 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       state.input = 'cat';
       state.rejection = 'short';
 
-      expect(handleKeyInput(state, 's', enableWordSet)).toEqual({
-        handled: false,
-        action: 'ignored',
-        result: null,
-      });
-      expect(handleKeyInput(state, 'Backspace', enableWordSet)).toEqual({
-        handled: false,
-        action: 'ignored',
-        result: null,
-      });
-      expect(handleKeyInput(state, 'Enter', enableWordSet)).toEqual({
-        handled: false,
-        action: 'ignored',
-        result: null,
-      });
+      for (const ignored of [
+        's',
+        'Backspace',
+        ' ',
+        'Escape',
+        { key: 'Enter', ctrlKey: true },
+        { key: 'Enter', metaKey: true },
+        { key: 'Enter', altKey: true },
+      ]) {
+        expect(handleKeyInput(state, ignored, enableWordSet)).toEqual({
+          handled: false,
+          action: 'ignored',
+          result: null,
+        });
+      }
 
+      expect(state.phase).toBe('lost');
       expect(state.input).toBe('cat');
       expect(state.rejection).toBe('short');
       expect(state.monster.hp).toBe(60);
       expect(state.used.size).toBe(0);
+
+      expect(handleKeyInput(state, 'Enter', enableWordSet)).toEqual({
+        handled: true,
+        action: 'phase',
+        result: null,
+      });
+      expect(state.phase).toBe('intro');
+      expect(state.monsterIndex).toBe(0);
+      expect(state.monster.name).toBe(CONFIG.monsters[0].name);
+      expect(state.monster.hp).toBe(CONFIG.monsters[0].hp);
+      expect(state.hp).toBe(CONFIG.fight.playerMaxHp);
+      expect(state.input).toBe('');
+      expect(state.rejection).toBeNull();
     });
   });
 
@@ -506,7 +583,7 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       detach();
     });
 
-    it('does not call preventDefault or onChange on modifiers, ignored keys, or non-fight phases', () => {
+    it('does not call preventDefault or onChange on modifiers or ignored keys during fight', () => {
       const target = new EventTarget();
       const state = createActiveFightState();
       const onChange = vi.fn();
@@ -531,17 +608,63 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       }
       expect(onChange).not.toHaveBeenCalled();
 
-      // Non-fight phases (won / lost / menu)
-      for (const phase of ['won', 'lost', 'menu']) {
+      detach();
+    });
+
+    it("calls preventDefault and onChange on unmodified Enter in menu/intro/won/lost while ignoring letters, Backspace, other keys, and modified keys", () => {
+      const target = new EventTarget();
+      const state = createRunState();
+      const onChange = vi.fn();
+
+      const detach = attachKeyboard(target, state, enableWordSet, onChange);
+
+      // Ignored keys across all non-fight phases
+      for (const phase of ['menu', 'intro', 'won', 'lost']) {
         state.phase = phase;
-        for (const key of ['a', 'Backspace', 'Enter']) {
-          const event = createKeyDownEvent(key);
+        const ignoredInNonFight = [
+          createKeyDownEvent('a'),
+          createKeyDownEvent('Z', { shiftKey: true }),
+          createKeyDownEvent('Backspace'),
+          createKeyDownEvent(' '),
+          createKeyDownEvent('Tab'),
+          createKeyDownEvent('ArrowLeft'),
+          createKeyDownEvent('Enter', { ctrlKey: true }),
+          createKeyDownEvent('Enter', { metaKey: true }),
+          createKeyDownEvent('Enter', { altKey: true }),
+        ];
+
+        for (const event of ignoredInNonFight) {
           target.dispatchEvent(event);
           expect(event.preventDefault).not.toHaveBeenCalled();
           expect(event.defaultPrevented).toBe(false);
+          expect(state.phase).toBe(phase);
         }
       }
       expect(onChange).not.toHaveBeenCalled();
+
+      // Unmodified Enter advances each non-fight phase
+      const transitions = [
+        { from: 'menu', to: 'intro' },
+        { from: 'intro', to: 'fight' },
+        { from: 'won', to: 'intro' },
+        { from: 'lost', to: 'intro' },
+      ];
+
+      for (let i = 0; i < transitions.length; i += 1) {
+        const { from, to } = transitions[i];
+        state.phase = from;
+        const enterEvent = createKeyDownEvent('Enter');
+        target.dispatchEvent(enterEvent);
+
+        expect(enterEvent.preventDefault).toHaveBeenCalledTimes(1);
+        expect(enterEvent.defaultPrevented).toBe(true);
+        expect(state.phase).toBe(to);
+        expect(onChange).toHaveBeenCalledTimes(i + 1);
+        expect(onChange).toHaveBeenLastCalledWith(
+          { handled: true, action: 'phase', result: null },
+          state
+        );
+      }
 
       detach();
     });
