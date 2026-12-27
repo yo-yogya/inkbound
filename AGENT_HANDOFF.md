@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-12-28  
 > **Repo root:** `C:\second\CFH\HUMANE COPY`  
-> **Base commit:** `main` (`d6adb3f`) — current branch: `task/11-polish-placeholders`  
+> **Base commit:** `main` (`51cc6fd`) — current branch: `task/12-canvas-a11y`  
 > **Git remote:** None configured (`git remote -v` is empty)
 
 ---
@@ -58,7 +58,8 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 8. **Task 8 — Multi-Monster Run & Attack Lines (`30c021f`)**: Added placeholder copy (`src/core/placeholders.js`), letter-by-letter `attack.text` / `attack.shown` progression (`src/core/fight.js`), and 3-monster phase state machine `menu -> intro -> fight -> won / lost` (`src/core/run.js`).
 9. **Task 9 — Full UI/Art, Typewriter Keyboard & Sound (`f22424d`)**: Added procedural Web Audio (`src/ui/sound.js`), full 5-phase canvas screens + 3-row QWERTY wear monitor (`src/ui/canvas.js`), click/Enter phase navigation & diffed audio cues (`src/ui/app.js`, `src/core/input.js`, `src/ui/keyboard.js`), and completed full 3-monster Chrome E2E playtest.
 10. **Task 10 — Release Prep & itch.io Packaging (`d6adb3f`)**: Added `*.zip` to `.gitignore`, synced `DEVLOG.md` & `AGENT_HANDOFF.md`, verified `npm test` + `npm run build` + `vite preview` HTTP 200, and packaged `dist/` into `inkbound-html5.zip` (`468,373` bytes).
-11. **Task 11 — Expand & Polish Placeholders (`task/11-polish-placeholders`, pending merge)**: Polished `TUTORIAL_TEXT` (`69–72` chars) & `MONSTER_FLAVOUR` (`65–68` chars) and expanded `ATTACK_LINES` to 8 unique lines per monster (`24` total, `37–43` chars each) in `src/core/placeholders.js`, rebuilt `dist/`, and refreshed `inkbound-html5.zip` (`468,652` bytes).
+11. **Task 11 — Expand & Polish Placeholders (`51cc6fd`)**: Polished `TUTORIAL_TEXT` (`69–72` chars) & `MONSTER_FLAVOUR` (`65–68` chars) and expanded `ATTACK_LINES` to 8 unique lines per monster (`24` total, `37–43` chars each) in `src/core/placeholders.js`, rebuilt `dist/`, and refreshed `inkbound-html5.zip` (`468,652` bytes).
+12. **Task 12 — Canvas Accessibility Polish & Release Zip (`task/12-canvas-a11y`, pending merge)**: Added `tabindex="0"`, `role="application"`, `aria-label="Inkbound typing duel game"`, and `:focus-visible` style to `<canvas id="game">` in `index.html`, verified via `tests/smoke.test.js`, rebuilt `dist/`, and refreshed `inkbound-html5.zip` (`468,735` bytes).
 
 ---
 
@@ -67,7 +68,7 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 ### Root & Config
 - `package.json`: `"type": "module"`, scripts `dev`, `build`, `preview`, `test`, `test:watch`.
 - `vite.config.js`: `{ base: './' }`.
-- `index.html`: `<canvas id="game" width="800" height="600"></canvas>`, blank data favicon, loads `/src/main.js`.
+- `index.html`: `<canvas id="game" width="800" height="600" tabindex="0" role="application" aria-label="Inkbound typing duel game"></canvas>`, blank data favicon, loads `/src/main.js`.
 - `src/config.js`: exports `CONFIG` with all numeric tuning constants (`words`, `fight`, `monsters`, `combo`, `wear`, `adapt`).
 - `src/main.js`: calls `startGame(document.getElementById('game'))` with `.ready.catch(() => {})`.
 - `public/words.txt`: bundled ENABLE1 dictionary.
@@ -90,7 +91,7 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 - `src/ui/app.js` — `startGame` driving `createRunState()`, canvas `click` phase transitions, transition-diffed audio triggers, and fight-only `requestAnimationFrame` scheduling.
 
 ### `tests/` (Vitest Suite)
-- `tests/smoke.test.js` (11 tests)
+- `tests/smoke.test.js` (12 tests)
 - `tests/words.test.js` (14 tests)
 - `tests/fight.test.js` (16 tests)
 - `tests/keyboard.test.js` (41 tests)
@@ -118,11 +119,11 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 
 ---
 
-## 6. Verified Baseline (As of `task/11-polish-placeholders`)
+## 6. Verified Baseline (As of `task/12-canvas-a11y`)
 
-- **`npm test`:** **9 test files, 157 tests passed (157/157)**.
+- **`npm test`:** **9 test files, 158 tests passed (158/158)**.
 - **`npm run build`:** Succeeded (`dist/index.html`, `dist/assets/index-CUpEgkTr.js` with `./` relative base, `dist/words.txt`).
-- **itch.io HTML5 package:** `inkbound-html5.zip` (`468,652` bytes, gitignored) created from `dist/` with POSIX `/` root entries (`index.html`, `words.txt`, `assets/index-CUpEgkTr.js`).
+- **itch.io HTML5 package:** `inkbound-html5.zip` (`468,735` bytes, gitignored) created from `dist/` with POSIX `/` root entries (`index.html`, `words.txt`, `assets/index-CUpEgkTr.js`).
 - **`npx vite preview`:** Served `/`, `/assets/index-CUpEgkTr.js`, and `/words.txt` with HTTP `200`.
 - **Live Chrome DevTools E2E (verified on `f22424d`):** Completed full playthrough (`menu` → `Blot` → `Smudge` showing learned traits → `The Redactor` showing cracked/broken keys & 3.00x combo → `YOU WIN` → `Play Again` restart) with `17/17` HTTP `200` requests and `0` console errors/warnings.
 
@@ -130,7 +131,7 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 
 ## 7. Open Items & Recommended Next Steps
 
-1. **Merge Task 11:** Merge `task/11-polish-placeholders` into `main` once approved.
-2. **Git remote push:** Confirm target repository (provided URL `https://github.com/yo-yogya/FOD-fallacy-of-devs.git` already hosts the separate Fallacy of Devs project on `main`), configure `origin`, and push.
-3. **Final copy replacement (optional):** User can still customize `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, and `30–50` character `ATTACK_LINES` in `src/core/placeholders.js` anytime.
-4. **Optional accessibility polish:** Add `role`/`aria-label` (or accessible focus/controls) on `<canvas id="game">` in `index.html` if screen-reader or DOM-element click discovery is desired before final upload.
+1. **Merge Task 12:** Merge `task/12-canvas-a11y` into `main` once approved.
+2. **GitHub push:** Waiting for confirmation on whether `"push on main"` means creating a new `yo-yogya/inkbound` repo (public or private) or explicitly overwriting `main` on `https://github.com/yo-yogya/FOD-fallacy-of-devs.git`.
+3. **itch.io upload:** Upload `inkbound-html5.zip` to itch.io manually via web (`800 × 600` HTML5 embed) — `butler` CLI is not installed and Chrome remote debugging is currently inactive.
+4. **Final copy replacement (optional):** User can still customize `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, and `30–50` character `ATTACK_LINES` in `src/core/placeholders.js` anytime.

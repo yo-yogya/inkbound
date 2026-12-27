@@ -21,10 +21,22 @@
         border: 1px solid #333;
         cursor: pointer;
       }
+
+      canvas:focus-visible {
+        outline: 2px solid #f59e0b;
+        outline-offset: 2px;
+      }
     </style>
   </head>
   <body>
-    <canvas id="game" width="800" height="600"></canvas>
+    <canvas
+      id="game"
+      width="800"
+      height="600"
+      tabindex="0"
+      role="application"
+      aria-label="Inkbound typing duel game"
+    ></canvas>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

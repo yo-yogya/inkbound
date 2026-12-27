@@ -274,3 +274,23 @@
 - Pending approval to merge `task/11-polish-placeholders` into `main`.
 - **Git remote push:** Waiting for confirmation on target repository (`https://github.com/yo-yogya/FOD-fallacy-of-devs.git` already hosts the separate Fallacy of Devs project on `main`).
 - Optional `<canvas>` accessibility attributes (`role`/`aria-label`) if desired.
+
+## Phase 2, Task 7 — Canvas Accessibility Polish & Release Zip (`task/12-canvas-a11y`)
+
+### What changed
+- Updated `index.html` (Lead) to add `tabindex="0"`, `role="application"`, `aria-label="Inkbound typing duel game"`, and a `:focus-visible` outline on `<canvas id="game">`.
+- Updated `tests/smoke.test.js` (QA role) to verify the `<canvas id="game">` accessibility attributes and inline favicon in `index.html` (12 tests in `tests/smoke.test.js`, 158 tests total).
+- Updated `AGENT_HANDOFF.md` and `DEVLOG.md` (Lead).
+- Verified `npm test` (158 passed across 9 files), `npm run build` (`dist/index.html` 771 B, `dist/assets/index-CUpEgkTr.js` 28,771 B, `dist/words.txt` 1,916,186 B), `vite preview` HTTP `200` on all 3 assets, and refreshed `inkbound-html5.zip` (`468,735` bytes).
+
+### Files changed
+- `AGENT_HANDOFF.md`
+- `DEVLOG.md`
+- `index.html`
+- `tests/smoke.test.js`
+- `inkbound-html5.zip` (gitignored release artifact in repo root)
+
+### What is still open
+- Pending approval to merge `task/12-canvas-a11y` into `main`.
+- **GitHub push:** Waiting for confirmation on whether `"push on main"` means creating a new `yo-yogya/inkbound` repo (public/private) or force-replacing `main` on `https://github.com/yo-yogya/FOD-fallacy-of-devs.git`.
+- **Live Chrome preview & itch.io upload:** Blocked locally while Chrome remote debugging (`DevToolsActivePort`) is inactive and `butler` CLI is absent (`inkbound-html5.zip` is ready for browser upload on itch.io).

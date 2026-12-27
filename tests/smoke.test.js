@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG } from '../src/config.js';
@@ -79,6 +79,29 @@ describe('Project smoke checks', () => {
     it.each(['src/core', 'src/adapt', 'src/ui', 'public'])('%s exists as a directory', (dir) => {
       const stats = statSync(resolve(ROOT_DIR, dir));
       expect(stats.isDirectory()).toBe(true);
+    });
+  });
+
+  describe('index.html', () => {
+    it('defines an accessible 800x600 game canvas and inline favicon link', () => {
+      const html = readFileSync(resolve(ROOT_DIR, 'index.html'), 'utf8');
+
+      expect(html).toContain('<link rel="icon" href="data:," />');
+
+      const canvasMatch = html.match(/<canvas\b([^>]*)>/i);
+      expect(canvasMatch).not.toBeNull();
+
+      const canvasAttrs = canvasMatch[1];
+      expect(canvasAttrs).toMatch(/\bid="game"/);
+      expect(canvasAttrs).toMatch(/\bwidth="800"/);
+      expect(canvasAttrs).toMatch(/\bheight="600"/);
+      expect(canvasAttrs).toMatch(/\btabindex="0"/);
+      expect(canvasAttrs).toMatch(/\brole="application"/);
+
+      const ariaLabelMatch = canvasAttrs.match(/\baria-label="([^"]*)"/);
+      expect(ariaLabelMatch).not.toBeNull();
+      expect(ariaLabelMatch[1].trim().length).toBeGreaterThan(0);
+      expect(ariaLabelMatch[1]).toContain('Inkbound');
     });
   });
 });
