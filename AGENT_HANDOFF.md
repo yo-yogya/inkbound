@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-12-28  
 > **Repo root:** `C:\second\CFH\HUMANE COPY`  
-> **Base commit:** `main` (`f22424d`) — current release-prep branch: `task/10-package-itch`  
+> **Base commit:** `main` (`d6adb3f`) — current branch: `task/11-polish-placeholders`  
 > **Git remote:** None configured (`git remote -v` is empty)
 
 ---
@@ -57,7 +57,8 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 7. **Task 7 — Monster Adaptation (`9fa1be8`)**: Implemented `src/adapt/adapt.js` (`Armour`, `Speed`, `Target` for Monsters 2 & 3) and wired Armour damage halving + unblocked Target wear into `src/core/fight.js`.
 8. **Task 8 — Multi-Monster Run & Attack Lines (`30c021f`)**: Added placeholder copy (`src/core/placeholders.js`), letter-by-letter `attack.text` / `attack.shown` progression (`src/core/fight.js`), and 3-monster phase state machine `menu -> intro -> fight -> won / lost` (`src/core/run.js`).
 9. **Task 9 — Full UI/Art, Typewriter Keyboard & Sound (`f22424d`)**: Added procedural Web Audio (`src/ui/sound.js`), full 5-phase canvas screens + 3-row QWERTY wear monitor (`src/ui/canvas.js`), click/Enter phase navigation & diffed audio cues (`src/ui/app.js`, `src/core/input.js`, `src/ui/keyboard.js`), and completed full 3-monster Chrome E2E playtest.
-10. **Task 10 — Release Prep & itch.io Packaging (`task/10-package-itch`, pending merge)**: Added `*.zip` to `.gitignore`, synced `DEVLOG.md` & `AGENT_HANDOFF.md`, verified `npm test` + `npm run build` + `vite preview` HTTP 200, and packaged `dist/` into `inkbound-html5.zip` (`468,373` bytes).
+10. **Task 10 — Release Prep & itch.io Packaging (`d6adb3f`)**: Added `*.zip` to `.gitignore`, synced `DEVLOG.md` & `AGENT_HANDOFF.md`, verified `npm test` + `npm run build` + `vite preview` HTTP 200, and packaged `dist/` into `inkbound-html5.zip` (`468,373` bytes).
+11. **Task 11 — Expand & Polish Placeholders (`task/11-polish-placeholders`, pending merge)**: Polished `TUTORIAL_TEXT` (`69–72` chars) & `MONSTER_FLAVOUR` (`65–68` chars) and expanded `ATTACK_LINES` to 8 unique lines per monster (`24` total, `37–43` chars each) in `src/core/placeholders.js`, rebuilt `dist/`, and refreshed `inkbound-html5.zip` (`468,652` bytes).
 
 ---
 
@@ -74,7 +75,7 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 ### `src/core/` (Pure Gameplay Logic — No DOM, No Real Timers)
 - `src/core/words.js` — `parseWordList`, `loadWordList`, `validateWord` (check order: `invalid` -> `short` -> `unknown` -> `repeated` -> `valid`, does not mutate `used`).
 - `src/core/keys.js` — `isVowel`, `createKeys`, `isBroken`, `isCracked`, `countBroken`, `addWear`, `recordAcceptedWordUses`, `recordKeyTiming`, `repairMostWornKey`.
-- `src/core/placeholders.js` — `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, `ATTACK_LINES` (`37–42` chars each), `pickAttackLine`.
+- `src/core/placeholders.js` — `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, `ATTACK_LINES` (`37–43` chars each, 8 lines per monster), `pickAttackLine`.
 - `src/core/fight.js` — `createAttackState`, `resetFightRound`, `startNextAttack`, `pickAttackLength`, `createFightState`, `getComboMultiplier`, `advanceFight`, `submitWord`.
 - `src/core/run.js` — `createRunState`, `advancePhase`, `getIntroData`.
 - `src/core/input.js` — `handleKeyInput`.
@@ -117,19 +118,19 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 
 ---
 
-## 6. Verified Baseline (As of `task/10-package-itch`)
+## 6. Verified Baseline (As of `task/11-polish-placeholders`)
 
 - **`npm test`:** **9 test files, 157 tests passed (157/157)**.
-- **`npm run build`:** Succeeded (`dist/index.html`, `dist/assets/index-B70JQ9pR.js` with `./` relative base, `dist/words.txt`).
-- **itch.io HTML5 package:** `inkbound-html5.zip` (`468,373` bytes, gitignored) created from `dist/` with POSIX `/` root entries (`index.html`, `words.txt`, `assets/index-B70JQ9pR.js`).
-- **`npx vite preview`:** Served `/`, `/assets/index-B70JQ9pR.js`, and `/words.txt` with HTTP `200`.
-- **Live Chrome DevTools E2E (verified on `f22424d`, unchanged `src/`):** Completed full playthrough (`menu` → `Blot` → `Smudge` showing learned traits → `The Redactor` showing cracked/broken keys & 3.00x combo → `YOU WIN` → `Play Again` restart) with `17/17` HTTP `200` requests and `0` console errors/warnings. *(Re-checking `vite preview` in Chrome on Task 10 failed to connect because Chrome remote debugging `DevToolsActivePort` was unavailable.)*
+- **`npm run build`:** Succeeded (`dist/index.html`, `dist/assets/index-CUpEgkTr.js` with `./` relative base, `dist/words.txt`).
+- **itch.io HTML5 package:** `inkbound-html5.zip` (`468,652` bytes, gitignored) created from `dist/` with POSIX `/` root entries (`index.html`, `words.txt`, `assets/index-CUpEgkTr.js`).
+- **`npx vite preview`:** Served `/`, `/assets/index-CUpEgkTr.js`, and `/words.txt` with HTTP `200`.
+- **Live Chrome DevTools E2E (verified on `f22424d`):** Completed full playthrough (`menu` → `Blot` → `Smudge` showing learned traits → `The Redactor` showing cracked/broken keys & 3.00x combo → `YOU WIN` → `Play Again` restart) with `17/17` HTTP `200` requests and `0` console errors/warnings.
 
 ---
 
 ## 7. Open Items & Recommended Next Steps
 
-1. **Merge Task 10:** Merge `task/10-package-itch` into `main` once approved.
-2. **Git remote push:** No remote is configured yet (`git remote -v` is empty). Add `origin` once the user provides a repository URL and push `main`.
-3. **Final copy replacement:** Replace placeholder tutorial lines, monster flavour text, and `30–50` character attack lines in `src/core/placeholders.js` when the user provides final writing (keep every attack line within `30–50` characters per `SPEC.md`), then re-run `npm test && npm run build` and rebuild `inkbound-html5.zip`.
+1. **Merge Task 11:** Merge `task/11-polish-placeholders` into `main` once approved.
+2. **Git remote push:** Confirm target repository (provided URL `https://github.com/yo-yogya/FOD-fallacy-of-devs.git` already hosts the separate Fallacy of Devs project on `main`), configure `origin`, and push.
+3. **Final copy replacement (optional):** User can still customize `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, and `30–50` character `ATTACK_LINES` in `src/core/placeholders.js` anytime.
 4. **Optional accessibility polish:** Add `role`/`aria-label` (or accessible focus/controls) on `<canvas id="game">` in `index.html` if screen-reader or DOM-element click discovery is desired before final upload.

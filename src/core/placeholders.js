@@ -11,8 +11,8 @@
  */
 export const TUTORIAL_TEXT = [
   'Type 3+ letter words before the attack line ends to block and strike.',
-  'Chain last-to-first letters for combo damage; every 5th step repairs a key.',
-  'Keys wear down with use — cracked keys warn before they jam and break.',
+  'Chain last-to-first letters for combo damage; every 5th repairs a key.',
+  'Cracked keys warn before jamming or breaking; monsters adapt after Blot.',
 ];
 
 /**
@@ -21,9 +21,9 @@ export const TUTORIAL_TEXT = [
  * @type {string[]}
  */
 export const MONSTER_FLAVOUR = [
-  'An impatient ink stain pooling across the first blank sheet.',
-  'Smeared across the margin, studying the rhythm of your strokes.',
-  'Heavy black bars descend, ready to strike out your weakest keys.',
+  'An impatient ink spill pools over the ribbon onto your first page.',
+  'Smeared across the margin, memorizing the rhythm of your keystrokes.',
+  'Cold censor bars clamp the platen, ready to strike out slow keys.',
 ];
 
 /**
@@ -37,18 +37,30 @@ export const ATTACK_LINES = [
     'A dark spill widens beneath the ribbon.',
     'Fresh blots drip onto your clean page.',
     'Heavy drops stain the waiting margin.',
+    'Slick inkwells tip over the brass platen.',
+    'An oily puddle pools beside your keys.',
+    'Midnight ink bleeds through crisp paper.',
+    'A black tide floods the silver carriage.',
   ],
   [
     'Smeared letters blur into a rising threat.',
     'A smudged thumb drags across your draft.',
-    'Crooked strokes bend around the carriage.',
-    'Gray streaks blur the edges of each word.',
+    'Crooked glyphs bend beneath the roller.',
+    'Ashy streaks cloud the edges of each word.',
+    'Damp fingerprints trace your typing rhythm.',
+    'Grimy carbon ghosts the keys you strike.',
+    'Blurry echoes trail your fastest strokes.',
+    'Sooty smears fog the trembling typebars.',
   ],
   [
     'Thick black bars cross out the margin.',
     'Cold metal bars descend upon the page.',
     'Silent censorship swallows every line.',
-    'Your boldest words vanish under black ink.',
+    'Your boldest words vanish under dark ink.',
+    'Heavy censor stamps hammer your weak keys.',
+    'Blackout tape seals off your final clause.',
+    'Harsh ink blocks erase the typed stanza.',
+    'Strict blackouts hunt your slowest keys.',
   ],
 ];
 

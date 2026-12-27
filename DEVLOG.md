@@ -253,3 +253,24 @@
 - **Final copy swap:** Waiting for user-written tutorial text, monster flavour lines, and `30–50` character attack lines for `src/core/placeholders.js` (rebuild and re-zip `inkbound-html5.zip` once swapped).
 - **Optional `<canvas>` accessibility:** Confirm whether to add `role`/`aria-label` on `<canvas id="game">` in `index.html`.
 - **Browser preview re-check:** Live Chrome verification on `vite preview` could not run here because Chrome remote debugging (`DevToolsActivePort`) was unavailable (no `src/` files changed since the Chrome E2E pass on `f22424d`).
+
+## Phase 2, Task 6 — Expand & Polish Placeholders (`task/11-polish-placeholders`)
+
+### What changed
+- Updated `src/core/placeholders.js` (Gameplay role):
+  - Polished 3 `TUTORIAL_TEXT` lines (`69–72` chars, fitting inside the `704px` intro card at `13px` monospace).
+  - Polished 3 `MONSTER_FLAVOUR` lines (`65–68` chars, fitting as single centered `15px` monospace lines).
+  - Expanded `ATTACK_LINES` from 4 to 8 distinct typewriter/ink-themed lines per monster (`24` unique lines total, `37–43` chars each, strictly within `[30, 50]`).
+- Updated `AGENT_HANDOFF.md` and `DEVLOG.md` (Lead role).
+- Re-ran `npm test` (157 passed across 9 files), rebuilt `dist/` (`assets/index-CUpEgkTr.js`), verified `vite preview` HTTP `200` on `/`, `/assets/index-CUpEgkTr.js`, and `/words.txt`, and refreshed `inkbound-html5.zip` (`468,652` bytes).
+
+### Files changed
+- `AGENT_HANDOFF.md`
+- `DEVLOG.md`
+- `src/core/placeholders.js`
+- `inkbound-html5.zip` (gitignored release artifact in repo root)
+
+### What is still open
+- Pending approval to merge `task/11-polish-placeholders` into `main`.
+- **Git remote push:** Waiting for confirmation on target repository (`https://github.com/yo-yogya/FOD-fallacy-of-devs.git` already hosts the separate Fallacy of Devs project on `main`).
+- Optional `<canvas>` accessibility attributes (`role`/`aria-label`) if desired.
