@@ -159,3 +159,27 @@
 - Phase 2 Task 2: Monster adaptation (`src/adapt/adapt.js` — Armour, Speed, Target wear on unblocked attacks for Monsters 2 & 3).
 - Phase 2 Task 3: Multi-monster progression (`Blot` -> `Smudge` -> `The Redactor`), letter-by-letter attack lines (`attack.text` / `attack.shown`), and phase transitions (`menu`, `intro`, `fight`, `won`, `lost`).
 - Phase 2 Task 4: Full UI/Art & procedural Web Audio (keyboard wear display, combo/adaptation/attack-line rendering, menus/intro/end screens, jam/typewriter sounds).
+
+## Phase 2, Task 2 — Monster Adaptation (`task/7-monster-adaptation`)
+
+### What changed
+- Implemented pure, DOM-free monster adaptation logic in `src/adapt/adapt.js` (Adaptation role; removed `src/adapt/.gitkeep`):
+  - `pickArmourLetter(keys)`: picks the most-used unbroken letter (`uses > 0`, alphabetical tie-break), or `null`.
+  - `computePlayerAverageMs(keys)` and `computeAdaptedCharMs(baseCharMs, keys)`: computes `base × clamp(globalAvgMs / 300, 0.8, 1.2)`, defaulting to `1.0 × base` when `samples === 0`.
+  - `pickTargetLetters(keys, count)`: selects up to 2 slowest unbroken letters with `samples > 0` (ties: most `uses`, then alphabetical).
+  - `adaptMonster(monsterConfig, monsterIndex, keys)`: leaves Monster 1 (`index 0`) unadapted and adapts Monsters 2 & 3.
+- Integrated Armour and Target mechanics into `src/core/fight.js` (Gameplay role):
+  - `submitWord`: halves damage rounded up (`Math.ceil(damage / 2)`) *after* combo multiplier when `word` contains `state.monster.armour`.
+  - `advanceFight`: adds `2` wear to each letter in `state.monster.targets` via `addWear` whenever an attack finishes unblocked (respecting the max broken key/vowel caps).
+- Added 18 unit & integration tests in `tests/adapt.test.js` (QA role) covering Armour selection & post-combo halving, Speed global mean & clamping, Target selection & unblocked `+2` wear with limits, `adaptMonster`, and the no-DOM constraint.
+- Verified `npm test` (135 passed across 7 files), `npm run build`, and `npm run dev` (HTTP 200).
+
+### Files changed
+- `DEVLOG.md`
+- `src/adapt/adapt.js` (removed `src/adapt/.gitkeep`)
+- `src/core/fight.js`
+- `tests/adapt.test.js`
+
+### What is still open
+- Phase 2 Task 3: Multi-monster progression (`Blot` -> `Smudge` -> `The Redactor`), letter-by-letter attack lines (`attack.text` / `attack.shown`), and phase transitions (`menu`, `intro`, `fight`, `won`, `lost`).
+- Phase 2 Task 4: Full UI/Art & procedural Web Audio (keyboard wear display, combo/adaptation/attack-line rendering, menus/intro/end screens, jam/typewriter sounds).

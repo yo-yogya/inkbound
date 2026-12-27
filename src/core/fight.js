@@ -137,6 +137,9 @@ export function advanceFight(state, dtMs, randomFn = Math.random) {
       if (state.attack.remainingMs === 0) {
         if (!state.attack.blocked) {
           state.hp = Math.max(0, state.hp - CONFIG.fight.unblockedDamage);
+          if (state.keys && Array.isArray(state.monster?.targets) && state.monster.targets.length > 0) {
+            addWear(state.keys, state.monster.targets, CONFIG.adapt.targetWear);
+          }
           if (state.hp <= 0) {
             state.phase = 'lost';
             break;
@@ -198,7 +201,10 @@ export function submitWord(state, word, wordSet) {
   state.lastLetter = word[word.length - 1];
 
   const multiplier = getComboMultiplier(state.chain);
-  const damage = Math.round(word.length * multiplier);
+  let damage = Math.round(word.length * multiplier);
+  if (state.monster?.armour && word.includes(state.monster.armour)) {
+    damage = Math.ceil(damage / CONFIG.adapt.armourDamageDivisor);
+  }
 
   if (state.keys) {
     recordAcceptedWordUses(state.keys, word);
