@@ -22,6 +22,7 @@ function createMockContext() {
   const clearRectCalls = [];
   const strokeRectCalls = [];
   const lineCalls = [];
+  const drawImageCalls = [];
   let currentPath = [];
 
   const ctx = {
@@ -31,6 +32,8 @@ function createMockContext() {
     font: '',
     textAlign: 'start',
     textBaseline: 'alphabetic',
+    imageSmoothingEnabled: true,
+    globalAlpha: 1,
     clearRect: vi.fn((x, y, width, height) => {
       latestFrameTexts.length = 0;
       clearRectCalls.push({ x, y, width, height });
@@ -85,6 +88,17 @@ function createMockContext() {
     measureText: vi.fn((text) => ({
       width: String(text ?? '').length * 9.6,
     })),
+    drawImage: vi.fn((img, x, y, width, height) => {
+      drawImageCalls.push({
+        img,
+        x,
+        y,
+        width,
+        height,
+        imageSmoothingEnabled: ctx.imageSmoothingEnabled,
+        globalAlpha: ctx.globalAlpha,
+      });
+    }),
     getCalls: () => ({
       fillTextCalls,
       latestFrameTexts,
@@ -92,6 +106,7 @@ function createMockContext() {
       clearRectCalls,
       strokeRectCalls,
       lineCalls,
+      drawImageCalls,
     }),
     resetRecorded: () => {
       fillTextCalls.length = 0;
@@ -100,7 +115,10 @@ function createMockContext() {
       clearRectCalls.length = 0;
       strokeRectCalls.length = 0;
       lineCalls.length = 0;
+      drawImageCalls.length = 0;
       currentPath = [];
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = 1;
       ctx.clearRect.mockClear();
       ctx.fillRect.mockClear();
       ctx.strokeRect.mockClear();
@@ -110,6 +128,7 @@ function createMockContext() {
       ctx.lineTo.mockClear();
       ctx.stroke.mockClear();
       ctx.measureText.mockClear();
+      ctx.drawImage.mockClear();
     },
   };
 
@@ -150,6 +169,26 @@ function createMockSoundController() {
     playHit: vi.fn(),
     playVictory: vi.fn(),
     playDefeat: vi.fn(),
+  };
+}
+
+function createMockSpriteBank() {
+  const slimeImg = { id: 'slime-img', complete: true, naturalWidth: 16, naturalHeight: 16 };
+  const ghostImg = { id: 'ghost-img', complete: true, naturalWidth: 16, naturalHeight: 16 };
+  const skeletonImg = { id: 'skeleton-img', complete: true, naturalWidth: 16, naturalHeight: 16 };
+  const map = {
+    slime: slimeImg,
+    ghost: ghostImg,
+    skeleton: skeletonImg,
+  };
+
+  return {
+    slimeImg,
+    ghostImg,
+    skeletonImg,
+    getSprite: vi.fn((name) => map[String(name ?? '').trim().toLowerCase()] ?? null),
+    isLoaded: vi.fn((name) => Boolean(map[String(name ?? '').trim().toLowerCase()])),
+    dispose: vi.fn(),
   };
 }
 
@@ -588,6 +627,160 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       expect(call.fillStyle).toBe('#ff6b6b');
 
       expect(() => renderFight(null, createRunState())).not.toThrow();
+    });
+
+    it('calls drawImage with matching loaded sprites on menu (3 portraits), intro, fight, won (dimmed), and lost (undimmed)', () => {
+      const ctx = createMockContext();
+      const spriteBank = createMockSpriteBank();
+      const state = createRunState();
+
+      // 1. Menu: 3 adversary portraits (Slime, Ghost, Skeleton)
+      renderFight(ctx, state, 800, 600, spriteBank);
+      expect(ctx.getCalls().drawImageCalls).toEqual([
+        {
+          img: spriteBank.slimeImg,
+          x: 314,
+          y: 253,
+          width: 28,
+          height: 28,
+          imageSmoothingEnabled: false,
+          globalAlpha: 1,
+        },
+        {
+          img: spriteBank.ghostImg,
+          x: 386,
+          y: 253,
+          width: 28,
+          height: 28,
+          imageSmoothingEnabled: false,
+          globalAlpha: 1,
+        },
+        {
+          img: spriteBank.skeletonImg,
+          x: 458,
+          y: 253,
+          width: 28,
+          height: 28,
+          imageSmoothingEnabled: false,
+          globalAlpha: 1,
+        },
+      ]);
+      expect(ctx.imageSmoothingEnabled).toBe(true);
+      expect(ctx.globalAlpha).toBe(1);
+
+      // 2. Intro: Monster 1 (Slime)
+      ctx.resetRecorded();
+      advancePhase(state); // menu -> intro
+      renderFight(ctx, state, 800, 600, spriteBank);
+      expect(ctx.getCalls().drawImageCalls).toEqual([
+        {
+          img: spriteBank.slimeImg,
+          x: 373,
+          y: 27,
+          width: 54,
+          height: 54,
+          imageSmoothingEnabled: false,
+          globalAlpha: 1,
+        },
+      ]);
+
+      // 3. Fight: Monster 1 (Slime)
+      ctx.resetRecorded();
+      advancePhase(state); // intro -> fight
+      renderFight(ctx, state, 800, 600, spriteBank);
+      expect(ctx.getCalls().drawImageCalls).toEqual([
+        {
+          img: spriteBank.slimeImg,
+          x: 54,
+          y: 24,
+          width: 44,
+          height: 44,
+          imageSmoothingEnabled: false,
+          globalAlpha: 1,
+        },
+      ]);
+
+      // 4. Won: dimmed portrait (0.35 alpha), restored afterward
+      ctx.resetRecorded();
+      state.monsterIndex = 2;
+      state.monster = adaptMonster(CONFIG.monsters[2], 2, state.keys);
+      state.monster.hp = 0;
+      state.phase = 'won';
+      renderFight(ctx, state, 800, 600, spriteBank);
+      expect(ctx.getCalls().drawImageCalls).toEqual([
+        {
+          img: spriteBank.skeletonImg,
+          x: 70,
+          y: 26,
+          width: 44,
+          height: 44,
+          imageSmoothingEnabled: false,
+          globalAlpha: 0.35,
+        },
+      ]);
+      expect(ctx.imageSmoothingEnabled).toBe(true);
+      expect(ctx.globalAlpha).toBe(1);
+
+      // 5. Lost: undimmed portrait (1 alpha)
+      ctx.resetRecorded();
+      state.monsterIndex = 1;
+      state.monster = adaptMonster(CONFIG.monsters[1], 1, state.keys);
+      state.phase = 'lost';
+      state.hp = 0;
+      renderFight(ctx, state, 800, 600, spriteBank);
+      expect(ctx.getCalls().drawImageCalls).toEqual([
+        {
+          img: spriteBank.ghostImg,
+          x: 70,
+          y: 26,
+          width: 44,
+          height: 44,
+          imageSmoothingEnabled: false,
+          globalAlpha: 1,
+        },
+      ]);
+      expect(ctx.imageSmoothingEnabled).toBe(true);
+      expect(ctx.globalAlpha).toBe(1);
+    });
+
+    it('falls back cleanly without calling drawImage when spriteBank is omitted across all phases', () => {
+      const ctx = createMockContext();
+      const state = createRunState();
+
+      // menu
+      renderFight(ctx, state, 800, 600);
+      expect(ctx.drawImage).not.toHaveBeenCalled();
+      expect(ctx.getCalls().fillRectCalls.length).toBeGreaterThan(3);
+
+      // intro
+      ctx.resetRecorded();
+      advancePhase(state);
+      renderFight(ctx, state, 800, 600);
+      expect(ctx.drawImage).not.toHaveBeenCalled();
+      expect(ctx.getCalls().fillRectCalls.length).toBeGreaterThan(2);
+
+      // fight
+      ctx.resetRecorded();
+      advancePhase(state);
+      renderFight(ctx, state, 800, 600);
+      expect(ctx.drawImage).not.toHaveBeenCalled();
+      expect(ctx.getCalls().fillRectCalls.length).toBeGreaterThan(2);
+
+      // won (dimmed fallback silhouette still restores globalAlpha)
+      ctx.resetRecorded();
+      state.phase = 'won';
+      state.monster.hp = 0;
+      renderFight(ctx, state, 800, 600);
+      expect(ctx.drawImage).not.toHaveBeenCalled();
+      expect(ctx.globalAlpha).toBe(1);
+
+      // lost
+      ctx.resetRecorded();
+      state.phase = 'lost';
+      state.hp = 0;
+      renderFight(ctx, state, 800, 600);
+      expect(ctx.drawImage).not.toHaveBeenCalled();
+      expect(ctx.globalAlpha).toBe(1);
     });
   });
 
@@ -1148,6 +1341,57 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       staleCallback(99999);
       expect(state.pauseMs).toBe(1500);
       expect(clock.scheduled.size).toBe(0);
+    });
+
+    it('passes options.sprites through to rendering and calls sprites.dispose() on stop()', async () => {
+      const { canvas, ctx } = createMockCanvas(800, 600);
+      const target = new EventTarget();
+      const clock = createFakeRafClock();
+      const sound = createMockSoundController();
+      const sprites = createMockSpriteBank();
+      const fetchFn = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        text: async () => rawWordsText,
+      }));
+
+      const game = startGame(canvas, {
+        fetchFn,
+        target,
+        randomFn: () => 0,
+        requestFrame: clock.requestFrame,
+        cancelFrame: clock.cancelFrame,
+        nowFn: clock.nowFn,
+        sound,
+        sprites,
+      });
+
+      await game.ready;
+
+      expect(sprites.getSprite).toHaveBeenCalledWith('Slime');
+      expect(sprites.getSprite).toHaveBeenCalledWith('Ghost');
+      expect(sprites.getSprite).toHaveBeenCalledWith('Skeleton');
+      expect(ctx.getCalls().drawImageCalls.map((c) => c.img)).toEqual([
+        sprites.slimeImg,
+        sprites.ghostImg,
+        sprites.skeletonImg,
+      ]);
+
+      // Advancing phases continues rendering through the same injected sprite bank
+      ctx.resetRecorded();
+      pressKey(target, 'Enter'); // menu -> intro
+      expect(ctx.getCalls().drawImageCalls.map((c) => c.img)).toEqual([sprites.slimeImg]);
+
+      ctx.resetRecorded();
+      pressKey(target, 'Enter'); // intro -> fight
+      expect(ctx.getCalls().drawImageCalls.map((c) => c.img)).toEqual([sprites.slimeImg]);
+      expect(sprites.dispose).not.toHaveBeenCalled();
+
+      game.stop();
+      expect(sprites.dispose).toHaveBeenCalledTimes(1);
+
+      game.stop();
+      expect(sprites.dispose).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -5,6 +5,7 @@ import { createRunState, advancePhase } from '../core/run.js';
 import { attachKeyboard } from './keyboard.js';
 import { renderFight, renderStatus } from './canvas.js';
 import { createSoundController } from './sound.js';
+import { createSpriteBank } from './sprites.js';
 
 const ADVANCEABLE_PHASES = new Set(['menu', 'intro', 'won', 'lost']);
 
@@ -143,6 +144,7 @@ function emitTransitionSounds(sound, before, after, outcome = null) {
  * @param {(id: number) => void} [options.cancelFrame] Frame canceller; defaults to `window.cancelAnimationFrame`.
  * @param {() => number} [options.nowFn] High-resolution clock; defaults to `() => performance.now()`.
  * @param {object | null} [options.sound] Optional sound controller; defaults to `createSoundController()`.
+ * @param {object | null} [options.sprites] Optional monster sprite bank; defaults to `createSpriteBank({ onLoad: draw })`.
  * @returns {{ stop: () => void, getState: () => object | null, ready: Promise<void> }} Game controller handle.
  */
 export function startGame(canvas, options = {}) {
@@ -171,15 +173,19 @@ export function startGame(canvas, options = {}) {
   let frameId = null;
   let lastTime = 0;
   let pendingKeySnapshot = null;
+  let spriteBank = null;
 
   /**
    * Draw the active game state onto the canvas.
    */
   function draw() {
-    if (state) {
-      renderFight(ctx, state, canvas.width, canvas.height);
+    if (!stopped && state) {
+      renderFight(ctx, state, canvas.width, canvas.height, spriteBank);
     }
   }
+
+  spriteBank =
+    opts.sprites !== undefined ? opts.sprites : createSpriteBank({ onLoad: draw });
 
   /**
    * Cancel any pending animation frame without detaching input listeners.
@@ -230,6 +236,8 @@ export function startGame(canvas, options = {}) {
       detachClick = null;
       detach();
     }
+
+    spriteBank?.dispose?.();
   }
 
   /**

@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { getComboMultiplier } from '../core/fight.js';
 import { isCracked, isBroken, countBroken } from '../core/keys.js';
 import { getIntroData } from '../core/run.js';
+import { drawMonsterSprite } from './sprites.js';
 
 const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 600;
@@ -187,8 +188,9 @@ function formatBrokenSummary(keys) {
  * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
  * @param {number} width Canvas width in pixels.
  * @param {number} height Canvas height in pixels.
+ * @param {object | null} [spriteBank=null] Optional monster sprite bank.
  */
-function drawMenuScreen(ctx, width, height) {
+function drawMenuScreen(ctx, width, height, spriteBank = null) {
   const centerX = width / 2;
   const pad = Math.round(width * 0.09);
   const cardWidth = width - pad * 2;
@@ -203,33 +205,45 @@ function drawMenuScreen(ctx, width, height) {
 
   ctx.font = 'bold 52px monospace';
   ctx.fillStyle = TEXT_LIGHT;
-  ctx.fillText('INKBOUND', centerX, Math.round(height * 0.21));
+  ctx.fillText('INKBOUND', centerX, Math.round(height * 0.16));
 
   ctx.font = '19px monospace';
   ctx.fillStyle = CRACKED_COLOR;
-  ctx.fillText('Your keyboard is your health bar.', centerX, Math.round(height * 0.305));
+  ctx.fillText('Your keyboard is your health bar.', centerX, Math.round(height * 0.255));
 
-  drawPanel(ctx, pad, Math.round(height * 0.39), cardWidth, Math.round(height * 0.31));
+  drawPanel(ctx, pad, Math.round(height * 0.33), cardWidth, Math.round(height * 0.39));
 
   ctx.font = 'bold 14px monospace';
   ctx.fillStyle = TEXT_MUTED;
-  ctx.fillText('ADVERSARIES', centerX, Math.round(height * 0.445));
+  ctx.fillText('ADVERSARIES', centerX, Math.round(height * 0.375));
+
+  const spriteSize = 36;
+  const spriteGap = 36;
+  const spriteCount = CONFIG.monsters.length;
+  const totalSpritesWidth = spriteCount * spriteSize + Math.max(0, spriteCount - 1) * spriteGap;
+  const spriteStartX = Math.round(centerX - totalSpritesWidth / 2);
+  const spriteY = Math.round(height * 0.415);
+
+  for (let i = 0; i < spriteCount; i += 1) {
+    const spriteX = spriteStartX + i * (spriteSize + spriteGap);
+    drawMonsterSprite(ctx, spriteBank, CONFIG.monsters[i].name, spriteX, spriteY, spriteSize);
+  }
 
   ctx.font = '15px monospace';
   ctx.fillStyle = TEXT_LIGHT;
-  ctx.fillText(roster, centerX, Math.round(height * 0.51));
+  ctx.fillText(roster, centerX, Math.round(height * 0.525));
 
   ctx.font = '13px monospace';
   ctx.fillStyle = TEXT_MUTED;
   ctx.fillText(
     'Type 3+ letter words before an attack finishes to block and strike.',
     centerX,
-    Math.round(height * 0.59)
+    Math.round(height * 0.595)
   );
   ctx.fillText(
     'Chain last-to-first letters for combo damage — keys wear down and jam.',
     centerX,
-    Math.round(height * 0.64)
+    Math.round(height * 0.65)
   );
 
   ctx.font = 'bold 20px monospace';
@@ -244,8 +258,9 @@ function drawMenuScreen(ctx, width, height) {
  * @param {object} state Current run state.
  * @param {number} width Canvas width in pixels.
  * @param {number} height Canvas height in pixels.
+ * @param {object | null} [spriteBank=null] Optional monster sprite bank.
  */
-function drawIntroScreen(ctx, state, width, height) {
+function drawIntroScreen(ctx, state, width, height, spriteBank = null) {
   const intro = getIntroData(state);
   const monster = intro.monster ?? state.monster ?? CONFIG.monsters[0];
   const monsterName = monster?.name ?? 'Monster';
@@ -254,6 +269,16 @@ function drawIntroScreen(ctx, state, width, height) {
   const centerX = width / 2;
   const pad = Math.round(width * 0.06);
   const cardWidth = width - pad * 2;
+  const portraitSize = 68;
+
+  drawMonsterSprite(
+    ctx,
+    spriteBank,
+    monsterName,
+    Math.round(centerX - portraitSize / 2),
+    20,
+    portraitSize
+  );
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -263,31 +288,31 @@ function drawIntroScreen(ctx, state, width, height) {
   ctx.fillText(
     `Monster ${intro.monsterIndex + 1} of ${intro.totalMonsters}: ${monsterName}`,
     centerX,
-    68
+    112
   );
 
   ctx.font = '17px monospace';
   ctx.fillStyle = MONSTER_HP_COLOR;
-  ctx.fillText(`HP: ${monsterHp}  |  Speed: ${charMs} ms/char`, centerX, 110);
+  ctx.fillText(`HP: ${monsterHp}  |  Speed: ${charMs} ms/char`, centerX, 142);
 
   if (intro.flavour) {
     ctx.font = '15px monospace';
     ctx.fillStyle = TEXT_MUTED;
-    ctx.fillText(intro.flavour, centerX, 152);
+    ctx.fillText(intro.flavour, centerX, 172);
   }
 
-  drawPanel(ctx, pad, 192, cardWidth, 250);
+  drawPanel(ctx, pad, 200, cardWidth, 242);
 
   if (!intro.isAdapted) {
     ctx.font = 'bold 15px monospace';
     ctx.fillStyle = CRACKED_COLOR;
-    ctx.fillText('HOW TO DUEL', centerX, 228);
+    ctx.fillText('HOW TO DUEL', centerX, 232);
 
     ctx.font = '13px monospace';
     ctx.fillStyle = TEXT_LIGHT;
     const lines = Array.isArray(intro.tutorial) ? intro.tutorial : [];
     for (let i = 0; i < lines.length; i += 1) {
-      ctx.fillText(lines[i], centerX, 276 + i * 44);
+      ctx.fillText(lines[i], centerX, 282 + i * 46);
     }
   } else {
     const armourValue = monster?.armour ? String(monster.armour).toUpperCase() : 'None';
@@ -297,11 +322,11 @@ function drawIntroScreen(ctx, state, width, height) {
 
     ctx.font = 'bold 15px monospace';
     ctx.fillStyle = MONSTER_HP_COLOR;
-    ctx.fillText('ADAPTED TRAITS — IT LEARNED FROM YOU', centerX, 224);
+    ctx.fillText('ADAPTED TRAITS — IT LEARNED FROM YOU', centerX, 230);
 
     ctx.font = 'bold 18px monospace';
     ctx.fillStyle = monster?.armour ? CRACKED_COLOR : TEXT_MUTED;
-    ctx.fillText(`Armour: ${armourValue}`, centerX, 268);
+    ctx.fillText(`Armour: ${armourValue}`, centerX, 272);
 
     ctx.font = '13px monospace';
     ctx.fillStyle = TEXT_MUTED;
@@ -310,20 +335,20 @@ function drawIntroScreen(ctx, state, width, height) {
         ? 'Words containing this letter deal half damage (rounded up).'
         : 'No unbroken letter stood out.',
       centerX,
-      292
+      295
     );
 
     ctx.font = 'bold 18px monospace';
     ctx.fillStyle = TEXT_LIGHT;
-    ctx.fillText(`Speed: ${charMs} ms/char`, centerX, 332);
+    ctx.fillText(`Speed: ${charMs} ms/char`, centerX, 334);
 
     ctx.font = '13px monospace';
     ctx.fillStyle = TEXT_MUTED;
-    ctx.fillText('Adapted to your average keypress pace.', centerX, 355);
+    ctx.fillText('Adapted to your average keypress pace.', centerX, 357);
 
     ctx.font = 'bold 18px monospace';
     ctx.fillStyle = targetsList.length > 0 ? ERROR_COLOR : TEXT_MUTED;
-    ctx.fillText(`Targets: ${targetsValue}`, centerX, 394);
+    ctx.fillText(`Targets: ${targetsValue}`, centerX, 396);
 
     ctx.font = '13px monospace';
     ctx.fillStyle = TEXT_MUTED;
@@ -332,14 +357,14 @@ function drawIntroScreen(ctx, state, width, height) {
         ? `Unblocked attacks add +${CONFIG.adapt.targetWear} wear to these slowest keys.`
         : 'No timed slow keys recorded yet.',
       centerX,
-      418
+      419
     );
   }
 
   const broken = formatBrokenSummary(state.keys);
   ctx.font = '14px monospace';
   ctx.fillStyle = broken.total >= CONFIG.wear.maxBrokenKeys ? ERROR_COLOR : TEXT_MUTED;
-  ctx.fillText(broken.text, centerX, 476);
+  ctx.fillText(broken.text, centerX, 472);
 
   ctx.font = 'bold 20px monospace';
   ctx.fillStyle = BLOCKED_COLOR;
@@ -354,11 +379,15 @@ function drawIntroScreen(ctx, state, width, height) {
  * @param {object} state Final won or lost state.
  * @param {number} width Canvas width in pixels.
  * @param {number} height Canvas height in pixels.
+ * @param {object | null} [spriteBank=null] Optional monster sprite bank.
  */
-function drawOutcomeScreen(ctx, state, width, height) {
+function drawOutcomeScreen(ctx, state, width, height, spriteBank = null) {
   const pad = Math.round(width * 0.08);
   const contentWidth = width - pad * 2;
   const centerX = width / 2;
+  const portraitSize = 56;
+  const headerX = pad + 68;
+  const headerWidth = contentWidth - 68;
 
   const monsterName = state.monster?.name ?? 'Monster';
   const monsterIndex = typeof state.monsterIndex === 'number' ? state.monsterIndex : 0;
@@ -371,21 +400,23 @@ function drawOutcomeScreen(ctx, state, width, height) {
   const playerHp = state.hp ?? 0;
   const playerMaxHp = CONFIG.fight.playerMaxHp;
   const playerRatio = playerMaxHp > 0 ? playerHp / playerMaxHp : 0;
+  const isWin = state.phase === 'won';
+
+  drawMonsterSprite(ctx, spriteBank, monsterName, pad, 20, portraitSize, { dimmed: isWin });
 
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 22px monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = TEXT_LIGHT;
-  ctx.fillText(`${monsterName} (${monsterIndex + 1}/${totalMonsters})`, pad, 44);
+  ctx.fillText(`${monsterName} (${monsterIndex + 1}/${totalMonsters})`, headerX, 36);
 
   ctx.font = '17px monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = TEXT_LIGHT;
-  ctx.fillText(`Monster HP: ${monsterHp} / ${monsterMaxHp}`, width - pad, 44);
+  ctx.fillText(`Monster HP: ${monsterHp} / ${monsterMaxHp}`, width - pad, 36);
 
-  drawBar(ctx, pad, 64, contentWidth, 18, monsterRatio, MONSTER_HP_COLOR);
+  drawBar(ctx, headerX, 56, headerWidth, 18, monsterRatio, MONSTER_HP_COLOR);
 
-  const isWin = state.phase === 'won';
   drawPanel(
     ctx,
     pad,
@@ -644,10 +675,14 @@ function drawKeyboard(ctx, keys, width, startY) {
  * @param {object} state Active fight state.
  * @param {number} width Canvas width in pixels.
  * @param {number} height Canvas height in pixels.
+ * @param {object | null} [spriteBank=null] Optional monster sprite bank.
  */
-function drawFightScreen(ctx, state, width, height) {
+function drawFightScreen(ctx, state, width, height, spriteBank = null) {
   const pad = Math.round(width * 0.06);
   const contentWidth = width - pad * 2;
+  const portraitSize = 56;
+  const headerX = pad + 68;
+  const headerWidth = contentWidth - 68;
 
   const monsterName = state.monster?.name ?? 'Monster';
   const monsterIndex = typeof state.monsterIndex === 'number' ? state.monsterIndex : 0;
@@ -657,23 +692,35 @@ function drawFightScreen(ctx, state, width, height) {
   const monsterMaxHp = state.monster?.maxHp ?? monsterHp;
   const monsterRatio = monsterMaxHp > 0 ? monsterHp / monsterMaxHp : 0;
 
+  // Active monster adaptation badges and portrait border cues
+  const armourLetter = state.monster?.armour ? String(state.monster.armour).toUpperCase() : null;
+  const targets = Array.isArray(state.monster?.targets) ? state.monster.targets : [];
+  const attackActive = !(state.pauseMs > 0) && (state.attack?.remainingMs ?? 0) > 0;
+  let portraitBorder = BORDER_COLOR;
+  if (attackActive) {
+    portraitBorder = state.attack?.blocked ? BLOCKED_COLOR : INCOMING_COLOR;
+  } else if (armourLetter || targets.length > 0) {
+    portraitBorder = CRACKED_COLOR;
+  }
+
+  drawMonsterSprite(ctx, spriteBank, monsterName, pad, 18, portraitSize, {
+    borderColor: portraitBorder,
+  });
+
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 22px monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = TEXT_LIGHT;
-  ctx.fillText(`${monsterName} (${monsterIndex + 1}/${totalMonsters})`, pad, 28);
+  ctx.fillText(`${monsterName} (${monsterIndex + 1}/${totalMonsters})`, headerX, 28);
 
   ctx.font = '16px monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = TEXT_LIGHT;
   ctx.fillText(`Monster HP: ${monsterHp} / ${monsterMaxHp}`, width - pad, 28);
 
-  drawBar(ctx, pad, 44, contentWidth, 16, monsterRatio, MONSTER_HP_COLOR);
+  drawBar(ctx, headerX, 44, headerWidth, 16, monsterRatio, MONSTER_HP_COLOR);
 
-  // Active monster adaptation badges when present
-  const armourLetter = state.monster?.armour ? String(state.monster.armour).toUpperCase() : null;
-  const targets = Array.isArray(state.monster?.targets) ? state.monster.targets : [];
-  let badgeX = pad;
+  let badgeX = headerX;
 
   if (armourLetter) {
     badgeX += drawBadge(ctx, badgeX, 65, `Armour: ${armourLetter}`, '#281f14', CRACKED_COLOR) + 12;
@@ -807,8 +854,15 @@ export function renderStatus(
  * @param {object | null | undefined} state Current game state.
  * @param {number} [width=800] Canvas width in pixels.
  * @param {number} [height=600] Canvas height in pixels.
+ * @param {object | null} [spriteBank=null] Optional monster sprite bank.
  */
-export function renderFight(ctx, state, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
+export function renderFight(
+  ctx,
+  state,
+  width = DEFAULT_WIDTH,
+  height = DEFAULT_HEIGHT,
+  spriteBank = null
+) {
   if (!ctx || typeof ctx.fillRect !== 'function' || typeof ctx.fillText !== 'function') {
     return;
   }
@@ -824,21 +878,21 @@ export function renderFight(ctx, state, width = DEFAULT_WIDTH, height = DEFAULT_
   clearBackground(ctx, w, h);
 
   if (state.phase === 'menu') {
-    drawMenuScreen(ctx, w, h);
+    drawMenuScreen(ctx, w, h, spriteBank);
     return;
   }
 
   if (state.phase === 'intro') {
-    drawIntroScreen(ctx, state, w, h);
+    drawIntroScreen(ctx, state, w, h, spriteBank);
     return;
   }
 
   if (state.phase === 'won' || state.phase === 'lost') {
-    drawOutcomeScreen(ctx, state, w, h);
+    drawOutcomeScreen(ctx, state, w, h, spriteBank);
     return;
   }
 
-  drawFightScreen(ctx, state, w, h);
+  drawFightScreen(ctx, state, w, h, spriteBank);
 }
 
 /**

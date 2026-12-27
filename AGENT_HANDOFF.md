@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-12-28  
 > **Repo root:** `C:\second\CFH\HUMANE COPY`  
-> **Base commit:** `main` (`a8ea36a`) — current branch: `task/13-rename-enemies`  
+> **Base commit:** `main` (`d712223`) — current branch: `task/14-enemy-sprites`  
 > **Git remote:** `origin` → `https://github.com/yo-yogya/inkbound.git` (only `main` exists remotely)
 
 ---
@@ -60,7 +60,8 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 10. **Task 10 — Release Prep & itch.io Packaging (`d6adb3f`)**: Added `*.zip` to `.gitignore`, synced `DEVLOG.md` & `AGENT_HANDOFF.md`, verified `npm test` + `npm run build` + `vite preview` HTTP 200, and packaged `dist/` into `inkbound-html5.zip` (`468,373` bytes).
 11. **Task 11 — Expand & Polish Placeholders (`51cc6fd`)**: Polished `TUTORIAL_TEXT` (`69–72` chars) & `MONSTER_FLAVOUR` (`65–68` chars) and expanded `ATTACK_LINES` to 8 unique lines per monster (`24` total, `37–43` chars each) in `src/core/placeholders.js`, rebuilt `dist/`, and refreshed `inkbound-html5.zip` (`468,652` bytes).
 12. **Task 12 — Canvas Accessibility Polish & Release Zip (`a8ea36a`)**: Added `tabindex="0"`, `role="application"`, `aria-label="Inkbound typing duel game"`, and `:focus-visible` style to `<canvas id="game">` in `index.html`, verified via `tests/smoke.test.js`, rebuilt `dist/`, and pushed `main` to `https://github.com/yo-yogya/inkbound.git` (with `main` as sole branch).
-13. **Task 13 — Rename Enemies (`Slime`, `Ghost`, `Skeleton`) (`task/13-rename-enemies`, pending merge)**: Renamed monsters in `SPEC.md` and `src/config.js` to `Slime` (60/120), `Ghost` (90/105), and `Skeleton` (130/90) for free-asset replacement; updated `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, and `24` unique `ATTACK_LINES` (`40–45` chars) in `src/core/placeholders.js` and updated 5 test suites (`smoke`, `fight`, `adapt`, `run`, `canvas`).
+13. **Task 13 — Rename Enemies (`Slime`, `Ghost`, `Skeleton`) (`d712223`)**: Renamed monsters in `SPEC.md` and `src/config.js` to `Slime` (60/120), `Ghost` (90/105), and `Skeleton` (130/90) for free-asset replacement; updated `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, and `24` unique `ATTACK_LINES` (`40–45` chars) in `src/core/placeholders.js` and updated 5 test suites (`smoke`, `fight`, `adapt`, `run`, `canvas`).
+14. **Task 14 — Free CC0 Character Sprites (`task/14-enemy-sprites`, pending merge)**: Added Kenney 1-Bit Pack CC0 `16×16` transparent PNGs (`public/sprites/{slime,ghost,skeleton}.png` + `LICENSE.txt`), created `src/ui/sprites.js` (`createSpriteBank`, `drawMonsterSprite` with nearest-neighbor scaling & fallback silhouettes), wired sprites across `menu`/`intro`/`fight`/`won`/`lost` in `src/ui/canvas.js` & `src/ui/app.js`, and added `tests/sprites.test.js` + `tests/canvas.test.js` coverage (`182` tests passing).
 
 ---
 
@@ -73,6 +74,7 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 - `src/config.js`: exports `CONFIG` with all numeric tuning constants (`words`, `fight`, `monsters`, `combo`, `wear`, `adapt`).
 - `src/main.js`: calls `startGame(document.getElementById('game'))` with `.ready.catch(() => {})`.
 - `public/words.txt`: bundled ENABLE1 dictionary.
+- `public/sprites/`: CC0 `16×16` transparent PNG sprites (`slime.png`, `ghost.png`, `skeleton.png`) and `LICENSE.txt`.
 
 ### `src/core/` (Pure Gameplay Logic — No DOM, No Real Timers)
 - `src/core/words.js` — `parseWordList`, `loadWordList`, `validateWord` (check order: `invalid` -> `short` -> `unknown` -> `repeated` -> `valid`, does not mutate `used`).
@@ -88,8 +90,9 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 ### `src/ui/` (Canvas, Input Wiring, Loop & Sound)
 - `src/ui/keyboard.js` — `attachKeyboard` (handles `keydown`, `preventDefault` for fight keys and non-fight `Enter`, passes `nowFn()`).
 - `src/ui/sound.js` — `createSoundController` (procedural Web Audio API synthesis with safe no-op fallback).
-- `src/ui/canvas.js` — `renderStatus`, `renderFight` (aliased as `renderGame`) rendering `menu`, `intro`, `fight` (letter-by-letter line, combo, QWERTY wear/cracked/broken keycaps), `won`, and `lost`.
-- `src/ui/app.js` — `startGame` driving `createRunState()`, canvas `click` phase transitions, transition-diffed audio triggers, and fight-only `requestAnimationFrame` scheduling.
+- `src/ui/sprites.js` — `MONSTER_SPRITE_PATHS`, `createSpriteBank`, `drawMonsterSprite` (nearest-neighbor pixel scaling + fallback silhouettes).
+- `src/ui/canvas.js` — `renderStatus`, `renderFight` (aliased as `renderGame`) rendering `menu`, `intro`, `fight` (letter-by-letter line, combo, QWERTY wear/cracked/broken keycaps, monster portrait), `won`, and `lost`.
+- `src/ui/app.js` — `startGame` driving `createRunState()`, sprite preloading, canvas `click` phase transitions, transition-diffed audio triggers, and fight-only `requestAnimationFrame` scheduling.
 
 ### `tests/` (Vitest Suite)
 - `tests/smoke.test.js` (12 tests)
@@ -100,7 +103,8 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 - `tests/adapt.test.js` (18 tests)
 - `tests/run.test.js` (10 tests)
 - `tests/sound.test.js` (8 tests)
-- `tests/canvas.test.js` (18 tests)
+- `tests/sprites.test.js` (21 tests)
+- `tests/canvas.test.js` (21 tests)
 
 ---
 
@@ -120,19 +124,19 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 
 ---
 
-## 6. Verified Baseline (As of `task/13-rename-enemies`)
+## 6. Verified Baseline (As of `task/14-enemy-sprites`)
 
-- **`npm test`:** **9 test files, 158 tests passed (158/158)**.
-- **`npm run build`:** Succeeded (`dist/index.html`, `dist/assets/index-DPWUDGSb.js` with `./` relative base, `dist/words.txt`).
-- **itch.io HTML5 package:** `inkbound-html5.zip` (`468,748` bytes, gitignored) created from `dist/` with POSIX `/` root entries (`index.html`, `words.txt`, `assets/index-DPWUDGSb.js`).
-- **`npx vite preview`:** Served `/`, `/assets/index-DPWUDGSb.js`, and `/words.txt` with HTTP `200` (verified `Slime`/`Ghost`/`Skeleton` present in bundle).
-- **Live Chrome DevTools E2E (verified prior to rename on `a8ea36a`):** Completed full playthrough (`menu` → `Blot` → `Smudge` → `The Redactor` → `YOU WIN` → `Play Again`) with HTTP `200` and `0` console errors/warnings. *(Chrome remote debugging was unavailable on Task 13.)*
+- **`npm test`:** **10 test files, 182 tests passed (182/182)**.
+- **`npm run build`:** Succeeded (`dist/index.html`, `dist/assets/index-D-29qrc_.js` with `./` relative base, `dist/words.txt`, `dist/sprites/{slime,ghost,skeleton}.png` + `LICENSE.txt`).
+- **itch.io HTML5 package:** `inkbound-html5.zip` (`471,365` bytes, gitignored) created from `dist/` with POSIX `/` root entries.
+- **`npx vite preview`:** Served `/`, `/assets/index-D-29qrc_.js`, `/words.txt`, and `/sprites/{slime,ghost,skeleton}.png` with HTTP `200`.
+- **Live Chrome DevTools E2E (last connected on `a8ea36a`):** Completed full playthrough with HTTP `200` and `0` console errors/warnings. *(Chrome remote debugging was unavailable on Task 14.)*
 
 ---
 
 ## 7. Open Items & Recommended Next Steps
 
-1. **Merge & Push Task 13:** Merge `task/13-rename-enemies` into `main` once approved, then push `main` to `origin` (`https://github.com/yo-yogya/inkbound.git`).
-2. **Live Chrome re-check (optional):** Start Chrome with remote debugging if you want to visually verify `Slime` / `Ghost` / `Skeleton` in Chrome.
+1. **Merge & Push Task 14:** Merge `task/14-enemy-sprites` into `main` once approved, then push `main` to `origin` (`https://github.com/yo-yogya/inkbound.git`).
+2. **Live Chrome visual check (optional):** Start Chrome with remote debugging if you want to visually inspect the new `Slime`, `Ghost`, and `Skeleton` sprites live in-browser.
 3. **itch.io upload:** Upload `inkbound-html5.zip` to itch.io manually via web (`800 × 600` HTML5 embed).
-4. **Free character sprites (future if desired):** Now that enemies are `Slime`, `Ghost`, and `Skeleton`, free character sprites can be dropped into `public/` and drawn on canvas in `src/ui/canvas.js` in a future art task.
+4. **Optional polish:** Filter `event.repeat` on `Enter` in non-fight phases and add a project `README.md` if desired.

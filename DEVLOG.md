@@ -321,3 +321,34 @@
 - Pending approval to merge `task/13-rename-enemies` into `main` and push `main` to `origin` (`https://github.com/yo-yogya/inkbound.git`).
 - Live Chrome preview verification of the renamed roster could not run because Chrome remote debugging (`DevToolsActivePort`) was inactive.
 - Manual upload of `inkbound-html5.zip` to itch.io (`800 × 600` HTML5 embed).
+
+## Phase 2, Task 9 — Free CC0 Character Sprites (`task/14-enemy-sprites`)
+
+### What changed
+- Extracted 3 `16×16` transparent CC0 1.0 PNG sprites (`slime.png`, `ghost.png`, `skeleton.png`) from Kenney's 1-Bit Pack (`1bitpack_kenney_1.1/Tilesheet/colored_transparent_packed.png`) into `public/sprites/` along with `public/sprites/LICENSE.txt`.
+- Implemented sprite asset loading and rendering in `src/ui/sprites.js` (UI/Art role):
+  - `MONSTER_SPRITE_PATHS` (`./sprites/{slime,ghost,skeleton}.png` for `base: './'` itch.io zips).
+  - `createSpriteBank` with case-insensitive lookup, `onLoad` redraw trigger, safe Node/error fallback, and `dispose()` cleanup.
+  - `drawMonsterSprite` drawing framed nearest-neighbor (`imageSmoothingEnabled = false`) sprites with `dimmed` opacity support and `12×12` pixel-grid `fillRect` fallback silhouettes.
+- Updated `src/ui/canvas.js` and `src/ui/app.js` (UI/Art role) to preload `createSpriteBank({ onLoad: draw })` and render enemy sprites across `menu` (`36×36` roster icons), `intro` (`68×68` top portrait), `fight` (`56×56` header portrait with status border color), and `won`/`lost` headers (`dimmed` on victory), keeping `Input:`/`Rejected:` hidden on end screens and preserving the QWERTY keyboard spacing.
+- Added 21 tests in `tests/sprites.test.js` and updated `tests/canvas.test.js` (21 tests) (QA role) covering PNG header/dimensions, `LICENSE.txt`, `createSpriteBank`, `drawMonsterSprite` fallback/dimming/restore, and `startGame` disposal.
+- Verified `npm test` (182 passed across 10 files), `npm run build` (`dist/assets/index-D-29qrc_.js` + `dist/sprites/*`), `vite preview` HTTP `200` on all 6 assets (`/`, JS, `words.txt`, and `sprites/*.png`), and refreshed `inkbound-html5.zip` (`471,365` bytes).
+
+### Files changed
+- `AGENT_HANDOFF.md`
+- `DEVLOG.md`
+- `public/sprites/LICENSE.txt`
+- `public/sprites/slime.png`
+- `public/sprites/ghost.png`
+- `public/sprites/skeleton.png`
+- `src/ui/sprites.js`
+- `src/ui/canvas.js`
+- `src/ui/app.js`
+- `tests/sprites.test.js`
+- `tests/canvas.test.js`
+- `inkbound-html5.zip` (gitignored release artifact in repo root)
+
+### What is still open
+- Pending approval to merge `task/14-enemy-sprites` into `main` and push `main` to `origin` (`https://github.com/yo-yogya/inkbound.git`).
+- Live Chrome preview verification of the sprites could not run because Chrome remote debugging (`DevToolsActivePort`) was inactive.
+- Manual upload of `inkbound-html5.zip` to itch.io (`800 × 600` HTML5 embed).

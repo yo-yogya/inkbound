@@ -1,0 +1,14 @@
+1-Bit Pack (1.1) — Enemy Sprites (slime.png, ghost.png, skeleton.png)
+
+Created/distributed by Kenney (https://www.kenney.nl/assets/1-bit-pack)
+Source mirror: https://github.com/ETdoFresh/kenney.nl/tree/master/1bitpack_kenney_1.1
+Tiles extracted from Tilesheet/colored_transparent_packed.png (16x16):
+- slime.png: tile (27, 8)
+- ghost.png: tile (27, 6)
+- skeleton.png: tile (29, 6)
+
+License: Creative Commons Zero (CC0 1.0 Universal)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+This content is free to use in personal, educational, and commercial projects.
+Support Kenney at https://kenney.nl/donate (not mandatory).
