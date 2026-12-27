@@ -220,7 +220,7 @@ describe('Phase 2 Task 2: adaptive monster learning and fight integration', () =
   });
 
   describe('adaptMonster()', () => {
-    it('leaves Monster 1 (index 0, Blot) unadapted even when player stats exist', () => {
+    it('leaves Monster 1 (index 0, Slime) unadapted even when player stats exist', () => {
       const keys = createKeys();
       keys.e.uses = 10;
       keys.e.totalMs = 1000;
@@ -231,7 +231,7 @@ describe('Phase 2 Task 2: adaptive monster learning and fight integration', () =
 
       const monster = adaptMonster(CONFIG.monsters[0], 0, keys);
       expect(monster).toEqual({
-        name: 'Blot',
+        name: 'Slime',
         hp: 60,
         maxHp: 60,
         charMs: 120,
@@ -240,7 +240,7 @@ describe('Phase 2 Task 2: adaptive monster learning and fight integration', () =
       });
     });
 
-    it('adapts Monster 2 (Smudge) and Monster 3 (The Redactor) with charMs, armour, and targets', () => {
+    it('adapts Monster 2 (Ghost) and Monster 3 (Skeleton) with charMs, armour, and targets', () => {
       const keys = createKeys();
       // Global mean = (2400 + 1000 + 560) / 12 = 3960 / 12 = 330ms -> factor 1.1
       keys.e.uses = 12;
@@ -253,30 +253,38 @@ describe('Phase 2 Task 2: adaptive monster learning and fight integration', () =
       keys.z.totalMs = 560; // 560ms (2nd slowest)
       keys.z.samples = 1;
 
-      const smudge = adaptMonster(CONFIG.monsters[1], 1, keys);
-      expect(smudge.name).toBe('Smudge');
-      expect(smudge.hp).toBe(90);
-      expect(smudge.maxHp).toBe(90);
-      expect(smudge.charMs).toBeCloseTo(105 * 1.1, 10);
-      expect(smudge.armour).toBe('e');
-      expect(smudge.targets).toEqual(['q', 'z']);
+      const ghost = adaptMonster(CONFIG.monsters[1], 1, keys);
+      expect(ghost.name).toBe('Ghost');
+      expect(ghost.hp).toBe(90);
+      expect(ghost.maxHp).toBe(90);
+      expect(ghost.charMs).toBeCloseTo(105 * 1.1, 10);
+      expect(ghost.armour).toBe('e');
+      expect(ghost.targets).toEqual(['q', 'z']);
 
-      const redactor = adaptMonster(CONFIG.monsters[2], 2, keys);
-      expect(redactor.name).toBe('The Redactor');
-      expect(redactor.hp).toBe(130);
-      expect(redactor.maxHp).toBe(130);
-      expect(redactor.charMs).toBeCloseTo(90 * 1.1, 10);
-      expect(redactor.armour).toBe('e');
-      expect(redactor.targets).toEqual(['q', 'z']);
+      const skeleton = adaptMonster(CONFIG.monsters[2], 2, keys);
+      expect(skeleton.name).toBe('Skeleton');
+      expect(skeleton.hp).toBe(130);
+      expect(skeleton.maxHp).toBe(130);
+      expect(skeleton.charMs).toBeCloseTo(90 * 1.1, 10);
+      expect(skeleton.armour).toBe('e');
+      expect(skeleton.targets).toEqual(['q', 'z']);
     });
 
     it('falls back cleanly on Monsters 2 and 3 when keys have no samples or uses', () => {
       const keys = createKeys();
       expect(adaptMonster(CONFIG.monsters[1], 1, keys)).toEqual({
-        name: 'Smudge',
+        name: 'Ghost',
         hp: 90,
         maxHp: 90,
         charMs: 105,
+        armour: null,
+        targets: [],
+      });
+      expect(adaptMonster(CONFIG.monsters[2], 2, keys)).toEqual({
+        name: 'Skeleton',
+        hp: 130,
+        maxHp: 130,
+        charMs: 90,
         armour: null,
         targets: [],
       });

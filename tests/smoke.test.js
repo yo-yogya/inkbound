@@ -25,11 +25,16 @@ describe('Project smoke checks', () => {
       });
     });
 
-    it('defines the three monsters with starting HP and speed', () => {
+    it('defines the three monsters (Slime, Ghost, Skeleton) with starting HP and speed', () => {
+      expect(CONFIG.monsters.map((monster) => monster.name)).toEqual([
+        'Slime',
+        'Ghost',
+        'Skeleton',
+      ]);
       expect(CONFIG.monsters).toEqual([
-        { name: 'Blot', hp: 60, charMs: 120 },
-        { name: 'Smudge', hp: 90, charMs: 105 },
-        { name: 'The Redactor', hp: 130, charMs: 90 },
+        { name: 'Slime', hp: 60, charMs: 120 },
+        { name: 'Ghost', hp: 90, charMs: 105 },
+        { name: 'Skeleton', hp: 130, charMs: 90 },
       ]);
     });
 

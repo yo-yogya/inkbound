@@ -12,55 +12,55 @@
 export const TUTORIAL_TEXT = [
   'Type 3+ letter words before the attack line ends to block and strike.',
   'Chain last-to-first letters for combo damage; every 5th repairs a key.',
-  'Cracked keys warn before jamming or breaking; monsters adapt after Blot.',
+  'Cracked keys warn before jamming or breaking; foes adapt after Slime.',
 ];
 
 /**
- * Short flavour lines indexed by `CONFIG.monsters` position (0: Blot, 1: Smudge, 2: The Redactor).
+ * Short flavour lines indexed by `CONFIG.monsters` position (0: Slime, 1: Ghost, 2: Skeleton).
  *
  * @type {string[]}
  */
 export const MONSTER_FLAVOUR = [
-  'An impatient ink spill pools over the ribbon onto your first page.',
-  'Smeared across the margin, memorizing the rhythm of your keystrokes.',
-  'Cold censor bars clamp the platen, ready to strike out slow keys.',
+  'An ink-stained slime oozes across the keys onto your blank page.',
+  'A pale ghost haunts the ink ribbon, studying every keystroke.',
+  'A rattling skeleton clicks bone fingers to strike your slow keys.',
 ];
 
 /**
- * Attack line pools indexed by `CONFIG.monsters` position (0, 1, 2).
+ * Attack line pools indexed by `CONFIG.monsters` position (0: Slime, 1: Ghost, 2: Skeleton).
  *
  * @type {string[][]}
  */
 export const ATTACK_LINES = [
   [
-    'Wet ink creeps across the blank sheet.',
-    'A dark spill widens beneath the ribbon.',
-    'Fresh blots drip onto your clean page.',
-    'Heavy drops stain the waiting margin.',
-    'Slick inkwells tip over the brass platen.',
-    'An oily puddle pools beside your keys.',
-    'Midnight ink bleeds through crisp paper.',
-    'A black tide floods the silver carriage.',
+    'Thick slime oozes onto the trembling keys.',
+    'Acidic ooze bubbles across the blank page.',
+    'A slick glob drips onto the brass platen.',
+    'Gooey tendrils creep beneath the spacebar.',
+    'Wet slime clogs the rising silver typebars.',
+    'Green mire pools around your inked ribbon.',
+    'Sticky gelatin drags across the clean sheet.',
+    'A heavy slime tide floods the paper roller.',
   ],
   [
-    'Smeared letters blur into a rising threat.',
-    'A smudged thumb drags across your draft.',
-    'Crooked glyphs bend beneath the roller.',
-    'Ashy streaks cloud the edges of each word.',
-    'Damp fingerprints trace your typing rhythm.',
-    'Grimy carbon ghosts the keys you strike.',
-    'Blurry echoes trail your fastest strokes.',
-    'Sooty smears fog the trembling typebars.',
+    'A cold whisper curls around the ink ribbon.',
+    'Pale mist drifts through the clacking keys.',
+    'Phantom fingers trace your fading margins.',
+    'Spectral echoes mimic your fastest strokes.',
+    'An icy draft chills the trembling carriage.',
+    'Ghostly ink writes between your own lines.',
+    'A hollow sigh rattles the silent typebars.',
+    'Shadowy hands hover above the worn shift key.',
   ],
   [
-    'Thick black bars cross out the margin.',
-    'Cold metal bars descend upon the page.',
-    'Silent censorship swallows every line.',
-    'Your boldest words vanish under dark ink.',
-    'Heavy censor stamps hammer your weak keys.',
-    'Blackout tape seals off your final clause.',
-    'Harsh ink blocks erase the typed stanza.',
-    'Strict blackouts hunt your slowest keys.',
+    'Bony knuckles hammer down on the platen.',
+    'Dry fingerbones clatter across the keys.',
+    'A hollow skull leans over your frayed page.',
+    'Skeletal claws lock onto your slowest keys.',
+    'Sharp marrow-white ribs cage the carriage.',
+    'Hard bone strikers snap toward the margin.',
+    'Rattling joints march across the ink sheet.',
+    'Cold ivory teeth gnash beside the return arm.',
   ],
 ];
 

@@ -66,20 +66,29 @@ function expectResetKeys(keys) {
 
 describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monster run', () => {
   describe('placeholders.js', () => {
-    it('exports non-empty TUTORIAL_TEXT and 3 MONSTER_FLAVOUR entries matching CONFIG.monsters', () => {
+    it('exports non-empty TUTORIAL_TEXT and 3 MONSTER_FLAVOUR entries matching CONFIG.monsters (Slime, Ghost, Skeleton)', () => {
+      expect(CONFIG.monsters.map((monster) => monster.name)).toEqual([
+        'Slime',
+        'Ghost',
+        'Skeleton',
+      ]);
+
       expect(Array.isArray(TUTORIAL_TEXT)).toBe(true);
       expect(TUTORIAL_TEXT.length).toBeGreaterThan(0);
       for (const line of TUTORIAL_TEXT) {
         expect(typeof line).toBe('string');
         expect(line.trim().length).toBeGreaterThan(0);
       }
+      expect(TUTORIAL_TEXT.join('\n')).toContain(CONFIG.monsters[0].name);
 
       expect(Array.isArray(MONSTER_FLAVOUR)).toBe(true);
       expect(MONSTER_FLAVOUR).toHaveLength(CONFIG.monsters.length);
       expect(MONSTER_FLAVOUR).toHaveLength(3);
-      for (const flavour of MONSTER_FLAVOUR) {
+      for (let i = 0; i < MONSTER_FLAVOUR.length; i += 1) {
+        const flavour = MONSTER_FLAVOUR[i];
         expect(typeof flavour).toBe('string');
         expect(flavour.trim().length).toBeGreaterThan(0);
+        expect(flavour.toLowerCase()).toContain(CONFIG.monsters[i].name.toLowerCase());
       }
     });
 
@@ -93,6 +102,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         expect(pool.length).toBeGreaterThan(0);
         for (const line of pool) {
           expect(typeof line).toBe('string');
+          expect(line.trim()).toBe(line);
           expect(line.length).toBeGreaterThanOrEqual(CONFIG.fight.attackLineMinLength);
           expect(line.length).toBeLessThanOrEqual(CONFIG.fight.attackLineMaxLength);
         }
@@ -249,7 +259,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
   });
 
   describe('multi-monster progression and phase transitions', () => {
-    it('starts in menu for Blot and transitions menu -> intro -> fight via advancePhase', () => {
+    it('starts in menu for Slime and transitions menu -> intro -> fight via advancePhase', () => {
       const state = createRunState();
 
       expect(state.phase).toBe('menu');
@@ -257,7 +267,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.totalMonsters).toBe(3);
       expect(state.hp).toBe(100);
       expect(state.monster).toEqual({
-        name: 'Blot',
+        name: 'Slime',
         hp: 60,
         maxHp: 60,
         charMs: 120,
@@ -303,12 +313,12 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.pauseMs).toBe(1500);
     });
 
-    it('completes a full 3-monster run (Blot -> Smudge -> The Redactor) with cumulative stats, resets, adaptation, and won restart', () => {
+    it('completes a full 3-monster run (Slime -> Ghost -> Skeleton) with cumulative stats, resets, adaptation, and won restart', () => {
       const state = createRunState();
       const rng = () => 0;
 
-      advancePhase(state); // menu -> intro (Blot)
-      advancePhase(state); // intro -> fight (Blot)
+      advancePhase(state); // menu -> intro (Slime)
+      advancePhase(state); // intro -> fight (Slime)
 
       // Take 15 unblocked damage in Fight 1 so hp drops below 100
       advanceFight(state, CONFIG.fight.attackPauseMs, rng);
@@ -321,7 +331,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       advanceFight(state, CONFIG.fight.attackPauseMs, rng);
       expect(state.pauseMs).toBe(0);
 
-      // Trigger a rejection first so we verify beating Blot clears rejection too
+      // Trigger a rejection first so we verify beating Slime clears rejection too
       expect(submitWord(state, 'blorp', enableWordSet)).toEqual({
         accepted: false,
         reason: 'unknown',
@@ -332,8 +342,8 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       // Type 5 chained words in Fight 1 via handleKeyInput(..., nowMs):
       // 41 letters -> 40 timed samples (first keypress has lastKeyTimeMs === null)
       // 'm' = 600 ms (1 sample), 'd' = 480 ms (1 sample), 38 other samples = 240 ms
-      // totalMs = 10200, samples = 40 -> mean = 255 ms -> Smudge.charMs = 105 * 255 / 300 = 89.25 ms
-      // Chain 5 ('statutes') also repairs 't' (11/12) to wear: 0, leaving t.uses === 11 as Smudge.armour
+      // totalMs = 10200, samples = 40 -> mean = 255 ms -> Ghost.charMs = 105 * 255 / 300 = 89.25 ms
+      // Chain 5 ('statutes') also repairs 't' (11/12) to wear: 0, leaving t.uses === 11 as Ghost.armour
       let clockMs = 1000;
       let mSlowDone = false;
       let dSlowDone = false;
@@ -353,7 +363,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         clockMs = res.nowMs;
       }
 
-      // Beating Blot transitions immediately to Monster 2 intro with adapted Smudge and reset round fields
+      // Beating Slime transitions immediately to Monster 2 intro with adapted Ghost and reset round fields
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(1);
       expect(state.hp).toBe(100);
@@ -365,7 +375,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.rejection).toBeNull();
 
       expect(state.monster).toEqual({
-        name: 'Smudge',
+        name: 'Ghost',
         hp: 90,
         maxHp: 90,
         charMs: 89.25,
@@ -391,7 +401,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(intro2.flavour).toBe(MONSTER_FLAVOUR[1]);
       expect(intro2.monster).toBe(state.monster);
 
-      // Start Fight 2 (Smudge)
+      // Start Fight 2 (Ghost)
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.pauseMs).toBe(1500);
@@ -431,9 +441,9 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       });
       expect(state.monster.hp).toBe(86);
 
-      // Finish Fight 2 (Smudge): 53 total Fight 2 samples (1090 ms on 'k', 230 ms on 52 others)
+      // Finish Fight 2 (Ghost): 53 total Fight 2 samples (1090 ms on 'k', 230 ms on 52 others)
       // Cumulative totals after Fight 2: 10200 + 13050 = 23250 ms across 40 + 53 = 93 samples -> 250 ms mean
-      // The Redactor.charMs = 90 * 250 / 300 = 75 ms; 'e' reaches 17 uses (> 't' at 14) -> armour 'e'
+      // Skeleton.charMs = 90 * 250 / 300 = 75 ms; 'e' reaches 17 uses (> 't' at 14) -> armour 'e'
       // 'k' (1090 ms in Fight 2) + 'd' (480 ms from Fight 1) become targets ['k', 'd']
       let kSlowDone = false;
       const fight2RemainingWords = [
@@ -455,7 +465,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         clockMs = res.nowMs;
       }
 
-      // Beating Smudge transitions to Monster 3 intro with accumulated stats from Fight 1 + Fight 2
+      // Beating Ghost transitions to Monster 3 intro with accumulated stats from Fight 1 + Fight 2
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(2);
       expect(state.hp).toBe(100);
@@ -466,7 +476,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.keys.e.uses).toBe(17);
       expect(state.keys.t.uses).toBe(14);
       expect(state.monster).toEqual({
-        name: 'The Redactor',
+        name: 'Skeleton',
         hp: 130,
         maxHp: 130,
         charMs: 75,
@@ -479,7 +489,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(intro3.tutorial).toEqual([]);
       expect(intro3.flavour).toBe(MONSTER_FLAVOUR[2]);
 
-      // Start Fight 3 (The Redactor)
+      // Start Fight 3 (Skeleton)
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.pauseMs).toBe(1500);
@@ -500,7 +510,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         clockMs = res.nowMs;
       }
 
-      // Beating The Redactor sets phase to 'won' immediately
+      // Beating Skeleton sets phase to 'won' immediately
       expect(state.monster.hp).toBe(0);
       expect(state.phase).toBe('won');
       expect(state.monsterIndex).toBe(2);
@@ -518,7 +528,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.input).toBe('');
       expect(state.rejection).toBeNull();
       expect(state.monster).toEqual({
-        name: 'Blot',
+        name: 'Slime',
         hp: 60,
         maxHp: 60,
         charMs: 120,
@@ -534,10 +544,10 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       const rng = () => 0;
 
       advancePhase(state); // menu -> intro
-      advancePhase(state); // intro -> fight (Blot)
+      advancePhase(state); // intro -> fight (Slime)
       advanceFight(state, CONFIG.fight.attackPauseMs, rng);
 
-      // Defeat Blot with real keystrokes so wear, uses, and samples are non-zero
+      // Defeat Slime with real keystrokes so wear, uses, and samples are non-zero
       let clockMs = 5000;
       for (const word of ['tatter', 'reenter', 'retreat', 'thunderstorms', 'statutes']) {
         const res = typeAndSubmitWord(state, word, enableWordSet, clockMs, () => 250);
@@ -547,7 +557,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(1);
 
-      // Enter Monster 2 (Smudge) and suffer 7 unblocked attacks -> hp drops 100 -> 0
+      // Enter Monster 2 (Ghost) and suffer 7 unblocked attacks -> hp drops 100 -> 0
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.monster.targets).toEqual(['t', 'e']);
@@ -583,7 +593,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.input).toBe('');
       expect(state.rejection).toBeNull();
       expect(state.monster).toEqual({
-        name: 'Blot',
+        name: 'Slime',
         hp: 60,
         maxHp: 60,
         charMs: 120,

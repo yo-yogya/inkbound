@@ -27,9 +27,9 @@ Plain JavaScript (ES modules), HTML canvas, Vite, Vitest. No backend, no LLMs, n
 
 | Monster | HP | Base ms per character |
 |---|---|---|
-| 1. Blot | 60 | 120 |
-| 2. Smudge | 90 | 105 |
-| 3. The Redactor | 130 | 90 |
+| 1. Slime | 60 | 120 |
+| 2. Ghost | 90 | 105 |
+| 3. Skeleton | 130 | 90 |
 
 ### Combo
 - The chain grows when a word starts with the previous word's last letter.
@@ -59,7 +59,7 @@ Show the player what the monster learned before the fight starts (`intro` appear
 ## Data shapes
 ```js
 key     = { letter: 'e', wear: 0, durability: 18, uses: 0, totalMs: 0, samples: 0 }
-monster = { name: 'Blot', hp: 60, charMs: 120, armour: null, targets: [] }
+monster = { name: 'Slime', hp: 60, charMs: 120, armour: null, targets: [] }
 attack  = { text: '', shown: 0, blocked: false }
 state   = { phase: 'fight', hp: 100, keys: {}, monster, attack,
             chain: 0, lastLetter: null, used: new Set(), input: '' }

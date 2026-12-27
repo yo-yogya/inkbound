@@ -294,3 +294,30 @@
 - Pending approval to merge `task/12-canvas-a11y` into `main`.
 - **GitHub push:** Waiting for confirmation on whether `"push on main"` means creating a new `yo-yogya/inkbound` repo (public/private) or force-replacing `main` on `https://github.com/yo-yogya/FOD-fallacy-of-devs.git`.
 - **Live Chrome preview & itch.io upload:** Blocked locally while Chrome remote debugging (`DevToolsActivePort`) is inactive and `butler` CLI is absent (`inkbound-html5.zip` is ready for browser upload on itch.io).
+
+## Phase 2, Task 8 — Rename Enemies (`Slime`, `Ghost`, `Skeleton`) (`task/13-rename-enemies`)
+
+### What changed
+- Updated `SPEC.md` and `src/config.js` (Lead) to rename the 3 enemies to `1. Slime` (`60` HP, `120` ms/char), `2. Ghost` (`90` HP, `105` ms/char), and `3. Skeleton` (`130` HP, `90` ms/char) so they map directly to widely available free character sprite packs.
+- Updated `src/core/placeholders.js` (Gameplay role) with matching `TUTORIAL_TEXT` (`Slime`), `MONSTER_FLAVOUR` (`61–65` chars), and `24` unique typewriter-themed `ATTACK_LINES` (`8` per enemy, `40–45` chars each).
+- Updated enemy-name assertions across `tests/smoke.test.js`, `tests/fight.test.js`, `tests/adapt.test.js`, `tests/run.test.js`, and `tests/canvas.test.js` (QA role).
+- Updated `AGENT_HANDOFF.md` and `DEVLOG.md` (Lead).
+- Verified `npm test` (158 passed across 9 files), `npm run build` (`dist/assets/index-DPWUDGSb.js`), `vite preview` HTTP `200` on all 3 assets (with `Slime`/`Ghost`/`Skeleton` present), and refreshed `inkbound-html5.zip` (`468,748` bytes).
+
+### Files changed
+- `AGENT_HANDOFF.md`
+- `DEVLOG.md`
+- `SPEC.md`
+- `src/config.js`
+- `src/core/placeholders.js`
+- `tests/smoke.test.js`
+- `tests/fight.test.js`
+- `tests/adapt.test.js`
+- `tests/run.test.js`
+- `tests/canvas.test.js`
+- `inkbound-html5.zip` (gitignored release artifact in repo root)
+
+### What is still open
+- Pending approval to merge `task/13-rename-enemies` into `main` and push `main` to `origin` (`https://github.com/yo-yogya/inkbound.git`).
+- Live Chrome preview verification of the renamed roster could not run because Chrome remote debugging (`DevToolsActivePort`) was inactive.
+- Manual upload of `inkbound-html5.zip` to itch.io (`800 × 600` HTML5 embed).

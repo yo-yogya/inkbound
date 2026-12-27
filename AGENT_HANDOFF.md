@@ -2,8 +2,8 @@
 
 > **Last updated:** 2026-12-28  
 > **Repo root:** `C:\second\CFH\HUMANE COPY`  
-> **Base commit:** `main` (`51cc6fd`) — current branch: `task/12-canvas-a11y`  
-> **Git remote:** None configured (`git remote -v` is empty)
+> **Base commit:** `main` (`a8ea36a`) — current branch: `task/13-rename-enemies`  
+> **Git remote:** `origin` → `https://github.com/yo-yogya/inkbound.git` (only `main` exists remotely)
 
 ---
 
@@ -59,7 +59,8 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 9. **Task 9 — Full UI/Art, Typewriter Keyboard & Sound (`f22424d`)**: Added procedural Web Audio (`src/ui/sound.js`), full 5-phase canvas screens + 3-row QWERTY wear monitor (`src/ui/canvas.js`), click/Enter phase navigation & diffed audio cues (`src/ui/app.js`, `src/core/input.js`, `src/ui/keyboard.js`), and completed full 3-monster Chrome E2E playtest.
 10. **Task 10 — Release Prep & itch.io Packaging (`d6adb3f`)**: Added `*.zip` to `.gitignore`, synced `DEVLOG.md` & `AGENT_HANDOFF.md`, verified `npm test` + `npm run build` + `vite preview` HTTP 200, and packaged `dist/` into `inkbound-html5.zip` (`468,373` bytes).
 11. **Task 11 — Expand & Polish Placeholders (`51cc6fd`)**: Polished `TUTORIAL_TEXT` (`69–72` chars) & `MONSTER_FLAVOUR` (`65–68` chars) and expanded `ATTACK_LINES` to 8 unique lines per monster (`24` total, `37–43` chars each) in `src/core/placeholders.js`, rebuilt `dist/`, and refreshed `inkbound-html5.zip` (`468,652` bytes).
-12. **Task 12 — Canvas Accessibility Polish & Release Zip (`task/12-canvas-a11y`, pending merge)**: Added `tabindex="0"`, `role="application"`, `aria-label="Inkbound typing duel game"`, and `:focus-visible` style to `<canvas id="game">` in `index.html`, verified via `tests/smoke.test.js`, rebuilt `dist/`, and refreshed `inkbound-html5.zip` (`468,735` bytes).
+12. **Task 12 — Canvas Accessibility Polish & Release Zip (`a8ea36a`)**: Added `tabindex="0"`, `role="application"`, `aria-label="Inkbound typing duel game"`, and `:focus-visible` style to `<canvas id="game">` in `index.html`, verified via `tests/smoke.test.js`, rebuilt `dist/`, and pushed `main` to `https://github.com/yo-yogya/inkbound.git` (with `main` as sole branch).
+13. **Task 13 — Rename Enemies (`Slime`, `Ghost`, `Skeleton`) (`task/13-rename-enemies`, pending merge)**: Renamed monsters in `SPEC.md` and `src/config.js` to `Slime` (60/120), `Ghost` (90/105), and `Skeleton` (130/90) for free-asset replacement; updated `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, and `24` unique `ATTACK_LINES` (`40–45` chars) in `src/core/placeholders.js` and updated 5 test suites (`smoke`, `fight`, `adapt`, `run`, `canvas`).
 
 ---
 
@@ -76,7 +77,7 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 ### `src/core/` (Pure Gameplay Logic — No DOM, No Real Timers)
 - `src/core/words.js` — `parseWordList`, `loadWordList`, `validateWord` (check order: `invalid` -> `short` -> `unknown` -> `repeated` -> `valid`, does not mutate `used`).
 - `src/core/keys.js` — `isVowel`, `createKeys`, `isBroken`, `isCracked`, `countBroken`, `addWear`, `recordAcceptedWordUses`, `recordKeyTiming`, `repairMostWornKey`.
-- `src/core/placeholders.js` — `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, `ATTACK_LINES` (`37–43` chars each, 8 lines per monster), `pickAttackLine`.
+- `src/core/placeholders.js` — `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, `ATTACK_LINES` (`40–45` chars each, 8 lines per monster: `Slime`, `Ghost`, `Skeleton`), `pickAttackLine`.
 - `src/core/fight.js` — `createAttackState`, `resetFightRound`, `startNextAttack`, `pickAttackLength`, `createFightState`, `getComboMultiplier`, `advanceFight`, `submitWord`.
 - `src/core/run.js` — `createRunState`, `advancePhase`, `getIntroData`.
 - `src/core/input.js` — `handleKeyInput`.
@@ -119,19 +120,19 @@ Both **Phase 1** (minimal playable vertical slice) and **Phase 2** (full `SPEC.m
 
 ---
 
-## 6. Verified Baseline (As of `task/12-canvas-a11y`)
+## 6. Verified Baseline (As of `task/13-rename-enemies`)
 
 - **`npm test`:** **9 test files, 158 tests passed (158/158)**.
-- **`npm run build`:** Succeeded (`dist/index.html`, `dist/assets/index-CUpEgkTr.js` with `./` relative base, `dist/words.txt`).
-- **itch.io HTML5 package:** `inkbound-html5.zip` (`468,735` bytes, gitignored) created from `dist/` with POSIX `/` root entries (`index.html`, `words.txt`, `assets/index-CUpEgkTr.js`).
-- **`npx vite preview`:** Served `/`, `/assets/index-CUpEgkTr.js`, and `/words.txt` with HTTP `200`.
-- **Live Chrome DevTools E2E (verified on `f22424d`):** Completed full playthrough (`menu` → `Blot` → `Smudge` showing learned traits → `The Redactor` showing cracked/broken keys & 3.00x combo → `YOU WIN` → `Play Again` restart) with `17/17` HTTP `200` requests and `0` console errors/warnings.
+- **`npm run build`:** Succeeded (`dist/index.html`, `dist/assets/index-DPWUDGSb.js` with `./` relative base, `dist/words.txt`).
+- **itch.io HTML5 package:** `inkbound-html5.zip` (`468,748` bytes, gitignored) created from `dist/` with POSIX `/` root entries (`index.html`, `words.txt`, `assets/index-DPWUDGSb.js`).
+- **`npx vite preview`:** Served `/`, `/assets/index-DPWUDGSb.js`, and `/words.txt` with HTTP `200` (verified `Slime`/`Ghost`/`Skeleton` present in bundle).
+- **Live Chrome DevTools E2E (verified prior to rename on `a8ea36a`):** Completed full playthrough (`menu` → `Blot` → `Smudge` → `The Redactor` → `YOU WIN` → `Play Again`) with HTTP `200` and `0` console errors/warnings. *(Chrome remote debugging was unavailable on Task 13.)*
 
 ---
 
 ## 7. Open Items & Recommended Next Steps
 
-1. **Merge Task 12:** Merge `task/12-canvas-a11y` into `main` once approved.
-2. **GitHub push:** Waiting for confirmation on whether `"push on main"` means creating a new `yo-yogya/inkbound` repo (public or private) or explicitly overwriting `main` on `https://github.com/yo-yogya/FOD-fallacy-of-devs.git`.
-3. **itch.io upload:** Upload `inkbound-html5.zip` to itch.io manually via web (`800 × 600` HTML5 embed) — `butler` CLI is not installed and Chrome remote debugging is currently inactive.
-4. **Final copy replacement (optional):** User can still customize `TUTORIAL_TEXT`, `MONSTER_FLAVOUR`, and `30–50` character `ATTACK_LINES` in `src/core/placeholders.js` anytime.
+1. **Merge & Push Task 13:** Merge `task/13-rename-enemies` into `main` once approved, then push `main` to `origin` (`https://github.com/yo-yogya/inkbound.git`).
+2. **Live Chrome re-check (optional):** Start Chrome with remote debugging if you want to visually verify `Slime` / `Ghost` / `Skeleton` in Chrome.
+3. **itch.io upload:** Upload `inkbound-html5.zip` to itch.io manually via web (`800 × 600` HTML5 embed).
+4. **Free character sprites (future if desired):** Now that enemies are `Slime`, `Ghost`, and `Skeleton`, free character sprites can be dropped into `public/` and drawn on canvas in `src/ui/canvas.js` in a future art task.

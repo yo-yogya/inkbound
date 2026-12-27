@@ -298,7 +298,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       expect(texts).toContain('INKBOUND');
       expect(texts).toContain('Your keyboard is your health bar.');
       expect(texts).toContain('Press Enter or Click to Begin');
-      expect(texts).toContain('1. Blot (60 HP)  •  2. Smudge (90 HP)  •  3. The Redactor (130 HP)');
+      expect(texts).toContain('1. Slime (60 HP)  •  2. Ghost (90 HP)  •  3. Skeleton (130 HP)');
       expect(texts.some((t) => t.startsWith('Input:'))).toBe(false);
       expect(texts.some((t) => t.startsWith('Rejected:'))).toBe(false);
     });
@@ -312,7 +312,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       renderFight(ctx, state, 800, 600);
 
       const texts = getLatestFrameTexts(ctx);
-      expect(texts).toContain('Monster 1 of 3: Blot');
+      expect(texts).toContain('Monster 1 of 3: Slime');
       expect(texts).toContain('HP: 60  |  Speed: 120 ms/char');
       expect(texts).toContain(MONSTER_FLAVOUR[0]);
       expect(texts).toContain('HOW TO DUEL');
@@ -341,41 +341,41 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       keys.a.totalMs = 1500;
       keys.a.samples = 8; // total 2550 / 10 = 255 ms -> 0.85 factor
 
-      // Monster 2 (Smudge)
-      const smudgeState = createRunState();
-      smudgeState.keys = keys;
-      smudgeState.monsterIndex = 1;
-      smudgeState.monster = adaptMonster(CONFIG.monsters[1], 1, keys);
-      smudgeState.phase = 'intro';
+      // Monster 2 (Ghost)
+      const ghostState = createRunState();
+      ghostState.keys = keys;
+      ghostState.monsterIndex = 1;
+      ghostState.monster = adaptMonster(CONFIG.monsters[1], 1, keys);
+      ghostState.phase = 'intro';
 
-      renderFight(ctx, smudgeState, 800, 600);
+      renderFight(ctx, ghostState, 800, 600);
       let texts = getLatestFrameTexts(ctx);
 
-      expect(texts).toContain('Monster 2 of 3: Smudge');
+      expect(texts).toContain('Monster 2 of 3: Ghost');
       expect(texts).toContain(MONSTER_FLAVOUR[1]);
       expect(texts).toContain('ADAPTED TRAITS — IT LEARNED FROM YOU');
       expect(texts).toContain('Armour: E');
-      expect(texts).toContain(`Speed: ${Math.round(smudgeState.monster.charMs)} ms/char`);
+      expect(texts).toContain(`Speed: ${Math.round(ghostState.monster.charMs)} ms/char`);
       expect(texts).toContain('Targets: M, D');
       expect(texts).toContain('Press Enter or Click to Fight');
       expect(texts).not.toContain('HOW TO DUEL');
 
-      // Monster 3 (The Redactor)
+      // Monster 3 (Skeleton)
       ctx.resetRecorded();
-      const redactorState = createRunState();
-      redactorState.keys = keys;
-      redactorState.monsterIndex = 2;
-      redactorState.monster = adaptMonster(CONFIG.monsters[2], 2, keys);
-      redactorState.phase = 'intro';
+      const skeletonState = createRunState();
+      skeletonState.keys = keys;
+      skeletonState.monsterIndex = 2;
+      skeletonState.monster = adaptMonster(CONFIG.monsters[2], 2, keys);
+      skeletonState.phase = 'intro';
 
-      renderFight(ctx, redactorState, 800, 600);
+      renderFight(ctx, skeletonState, 800, 600);
       texts = getLatestFrameTexts(ctx);
 
-      expect(texts).toContain('Monster 3 of 3: The Redactor');
+      expect(texts).toContain('Monster 3 of 3: Skeleton');
       expect(texts).toContain(MONSTER_FLAVOUR[2]);
       expect(texts).toContain('ADAPTED TRAITS — IT LEARNED FROM YOU');
       expect(texts).toContain('Armour: E');
-      expect(texts).toContain(`Speed: ${Math.round(redactorState.monster.charMs)} ms/char`);
+      expect(texts).toContain(`Speed: ${Math.round(skeletonState.monster.charMs)} ms/char`);
       expect(texts).toContain('Targets: M, D');
       expect(texts).toContain('Press Enter or Click to Fight');
       expect(texts).not.toContain('HOW TO DUEL');
@@ -390,7 +390,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       // 1. Initial 1.5 s pause
       renderFight(ctx, state, 800, 600);
       let texts = getLatestFrameTexts(ctx);
-      expect(texts).toContain('Blot (1/3)');
+      expect(texts).toContain('Slime (1/3)');
       expect(texts).toContain('Monster HP: 60 / 60');
       expect(texts).toContain(`Player HP: 100 / ${CONFIG.fight.playerMaxHp}`);
       expect(texts).toContain('Pause: 1.5s');
@@ -422,7 +422,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       const activeCalls = ctx.getCalls().fillTextCalls;
       texts = activeCalls.map((c) => c.text);
 
-      expect(texts).toContain('Blot (1/3)');
+      expect(texts).toContain('Slime (1/3)');
       expect(texts).toContain('Armour: E');
       expect(texts).toContain('Targets: Q, Z');
       expect(texts).toContain('INCOMING ATTACK');
@@ -568,7 +568,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       renderFight(ctx, lostState, 800, 600);
       texts = getLatestFrameTexts(ctx);
       expect(texts).toContain('YOU LOST');
-      expect(texts).toContain('Defeated by Blot');
+      expect(texts).toContain('Defeated by Slime');
       expect(texts).toContain('Player HP: 0 / 100');
       expect(texts).toContain('Monster HP: 60 / 60');
       expect(texts).toContain('Press Enter or Click to Play Again');
@@ -795,7 +795,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
         expect(sound.unlock).toHaveBeenCalledTimes(1);
         expect(clock.requestFrame).not.toHaveBeenCalled();
         expect(clock.scheduled.size).toBe(0);
-        expect(getLatestFrameTexts(ctx)).toContain('Monster 1 of 3: Blot');
+        expect(getLatestFrameTexts(ctx)).toContain('Monster 1 of 3: Slime');
 
         ctx.resetRecorded();
         const enterIntro = pressKey(target, 'Enter');
@@ -804,7 +804,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
         expect(sound.unlock).toHaveBeenCalledTimes(2);
         expect(clock.requestFrame).toHaveBeenCalledTimes(1);
         expect(clock.scheduled.size).toBe(1);
-        expect(getLatestFrameTexts(ctx)).toContain('Blot (1/3)');
+        expect(getLatestFrameTexts(ctx)).toContain('Slime (1/3)');
 
         game.stop();
       }
@@ -836,7 +836,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
         expect(state.phase).toBe('intro');
         expect(sound.unlock).toHaveBeenCalledTimes(1);
         expect(clock.requestFrame).not.toHaveBeenCalled();
-        expect(getLatestFrameTexts(ctx)).toContain('Monster 1 of 3: Blot');
+        expect(getLatestFrameTexts(ctx)).toContain('Monster 1 of 3: Slime');
 
         ctx.resetRecorded();
         clickCanvas(canvas);
@@ -844,7 +844,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
         expect(sound.unlock).toHaveBeenCalledTimes(2);
         expect(clock.requestFrame).toHaveBeenCalledTimes(1);
         expect(clock.scheduled.size).toBe(1);
-        expect(getLatestFrameTexts(ctx)).toContain('Blot (1/3)');
+        expect(getLatestFrameTexts(ctx)).toContain('Slime (1/3)');
 
         // Clicking canvas during active 'fight' does not alter phase
         clickCanvas(canvas);
@@ -879,12 +879,12 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       const state = game.getState();
       expect(state.phase).toBe('menu');
 
-      // menu -> intro -> fight (Blot)
+      // menu -> intro -> fight (Slime)
       pressKey(target, 'Enter');
       expect(state.phase).toBe('intro');
       pressKey(target, 'Enter');
       expect(state.phase).toBe('fight');
-      expect(state.monster.name).toBe('Blot');
+      expect(state.monster.name).toBe('Slime');
       expect(clock.scheduled.size).toBe(1);
 
       // Let Attack 1 complete unblocked -> Player HP drops 100 -> 85 and playHit fires
@@ -906,7 +906,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       expect(state.input).toBe('');
       expect(state.rejection).toBeNull();
 
-      // Fight 1 (Blot): crack 't' (9/12 on 'tatters'), repair 't' on chain 5 ('statutes'), then defeat Blot
+      // Fight 1 (Slime): crack 't' (9/12 on 'tatters'), repair 't' on chain 5 ('statutes'), then defeat Slime
       for (const word of ['tatter', 'reenter', 'retreat', 'tatters']) {
         typeWordAndSubmit(target, clock, state, word, 150);
       }
@@ -919,22 +919,22 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
 
       typeWordAndSubmit(target, clock, state, 'sense', 150);
 
-      // Defeating Blot transitions to intro(Smudge) and cancels RAF until Fight 2 starts
+      // Defeating Slime transitions to intro(Ghost) and cancels RAF until Fight 2 starts
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(1);
-      expect(state.monster.name).toBe('Smudge');
+      expect(state.monster.name).toBe('Ghost');
       expect(state.monster.armour).toBe('t');
       expect(state.monster.charMs).toBe(84); // 105 * 0.8 min clamp
       expect(state.monster.targets.length).toBe(2);
       expect(clock.scheduled.size).toBe(0);
-      expect(getLatestFrameTexts(ctx)).toContain('Monster 2 of 3: Smudge');
+      expect(getLatestFrameTexts(ctx)).toContain('Monster 2 of 3: Ghost');
 
-      // Advance intro(Smudge) -> fight(Smudge) via Enter
+      // Advance intro(Ghost) -> fight(Ghost) via Enter
       pressKey(target, 'Enter');
       expect(state.phase).toBe('fight');
       expect(clock.scheduled.size).toBe(1);
 
-      // Fight 2 (Smudge): break 's' (12/12 on 'assesses'), attempt jammed 's', then finish Smudge via waiver chain
+      // Fight 2 (Ghost): break 's' (12/12 on 'assesses'), attempt jammed 's', then finish Ghost via waiver chain
       typeWordAndSubmit(target, clock, state, 'sasses', 120);
       typeWordAndSubmit(target, clock, state, 'assesses', 120);
       expect(state.keys.s.wear).toBe(12);
@@ -956,20 +956,20 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       }
       expect(sound.playRepair).toHaveBeenCalledTimes(2);
 
-      // Defeating Smudge transitions to intro(The Redactor) and cancels RAF
+      // Defeating Ghost transitions to intro(Skeleton) and cancels RAF
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(2);
-      expect(state.monster.name).toBe('The Redactor');
+      expect(state.monster.name).toBe('Skeleton');
       expect(state.monster.armour).toBe('t');
       expect(clock.scheduled.size).toBe(0);
-      expect(getLatestFrameTexts(ctx)).toContain('Monster 3 of 3: The Redactor');
+      expect(getLatestFrameTexts(ctx)).toContain('Monster 3 of 3: Skeleton');
 
-      // Advance intro(The Redactor) -> fight(The Redactor) via canvas click
+      // Advance intro(Skeleton) -> fight(Skeleton) via canvas click
       clickCanvas(canvas);
       expect(state.phase).toBe('fight');
       expect(clock.scheduled.size).toBe(1);
 
-      // Fight 3 (The Redactor): defeat all 130 HP -> 'won'
+      // Fight 3 (Skeleton): defeat all 130 HP -> 'won'
       for (const word of [
         'downpour',
         'roughhousing',
@@ -1008,12 +1008,12 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       pressKey(target, 'Enter');
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(0);
-      expect(state.monster.name).toBe('Blot');
+      expect(state.monster.name).toBe('Slime');
       expect(state.monster.hp).toBe(60);
       expect(state.hp).toBe(100);
       expect(state.keys.s.wear).toBe(0);
       expect(clock.scheduled.size).toBe(0);
-      expect(getLatestFrameTexts(ctx)).toContain('Monster 1 of 3: Blot');
+      expect(getLatestFrameTexts(ctx)).toContain('Monster 1 of 3: Slime');
 
       pressKey(target, 'Enter');
       expect(state.phase).toBe('fight');
@@ -1027,7 +1027,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       clickCanvas(canvas);
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(0);
-      expect(state.monster.name).toBe('Blot');
+      expect(state.monster.name).toBe('Slime');
       expect(state.monster.hp).toBe(60);
 
       clickCanvas(canvas);
@@ -1113,7 +1113,7 @@ describe('Phase 2 canvas rendering and full-run game loop', () => {
       pressKey(target, 'Enter');
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(0);
-      expect(state.monster.name).toBe('Blot');
+      expect(state.monster.name).toBe('Slime');
       expect(state.hp).toBe(100);
       expect(state.input).toBe('');
       expect(state.rejection).toBeNull();
