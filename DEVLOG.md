@@ -99,3 +99,31 @@
 - Phase 1 Task 5: minimal canvas screen (`src/ui/` + wiring in `src/main.js`) displaying both HP values, input, and countdown so Monster 1 can be beaten or can win.
 - Post-Phase 1 features: letter-by-letter attack display, combo chain/repair, key wear & tear, monster adaptation (`src/adapt/`), art, and sound.
 - Minor UI flow details (`menu`/`intro`/`won`/`lost` screen transitions) to clarify before full UI work.
+
+## Phase 1, Task 5 — Minimal Canvas Screen & Playable Loop (`task/5-minimal-canvas`)
+
+### What changed
+- Updated `index.html` with an `800×500` centered `<canvas id="game">` and `<link rel="icon" href="data:,">` (eliminating the `/favicon.ico` 404 console error).
+- Implemented minimal Phase 1 canvas rendering in `src/ui/canvas.js` (UI/Art role):
+  - `renderStatus(ctx, message, width, height, isError)` for word-list loading and error feedback.
+  - `renderFight(ctx, state, width, height)` showing Monster name & HP (`Blot`, `HP / maxHp`), Player HP (`HP / 100`), pause countdown (`Pause: ...s`), active attack countdown (`Attack: ...s / ...s` + `INCOMING ATTACK` / `BLOCKED`), live `Input: ..._`, `Rejected: ...` reason, and `YOU WIN` / `YOU LOST`.
+- Implemented the browser game loop in `src/ui/app.js` (UI/Art role):
+  - `startGame(canvas, options)` loads `./words.txt`, creates fight state, attaches keyboard input, runs a `requestAnimationFrame` loop calling `advanceFight` and `renderFight`, and cleans up listeners/RAF on win/loss or `stop()`.
+- Wired `src/main.js` to start the game on `<canvas id="game">`.
+- Added 16 unit/integration tests in `tests/canvas.test.js` (QA role) covering `renderStatus`, `renderFight`, `startGame` load errors, `stop()` abort/cleanup, and full Monster 1 win and loss paths.
+- Playtested the live game at `http://localhost:5173/` in Chrome via Chrome DevTools:
+  - Verified 12/12 HTTP 200 requests (including `/words.txt`) and 0 console errors/warnings.
+  - Verified pause countdown, active attack countdown, `Rejected: short` & `Rejected: repeated` with editable input, `Backspace` editing, `BLOCKED` status, beating Monster 1 (`YOU WIN`), and losing at `0` HP (`YOU LOST`).
+
+### Files changed
+- `DEVLOG.md`
+- `index.html`
+- `src/main.js`
+- `src/ui/canvas.js`
+- `src/ui/app.js`
+- `tests/canvas.test.js`
+
+### What is still open
+- Phase 1 is functionally complete pending merge of `task/5-minimal-canvas` into `main`.
+- Post-Phase 1 features: letter-by-letter attack line display, combo chain/multiplier/repair, key wear & tear (cracked/broken limits + jam sound), monster adaptation (`src/adapt/`), multi-monster progression (`Blot` -> `Smudge` -> `The Redactor`), menus/intro/restart flow, art, and sound.
+- Minor UX note from Chrome playtest: if `YOU LOST` occurs while `state.input` / `state.rejection` are non-empty, they stay visible on the defeat screen (unchanged for Phase 1; can be cleared/hidden in Phase 2 screen polish if desired).

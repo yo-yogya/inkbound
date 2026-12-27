@@ -1,7 +1,7 @@
-import { CONFIG } from './config.js';
+import { startGame } from './ui/app.js';
 
 const canvas = document.getElementById('game');
 if (canvas) {
-  canvas.dataset.ready = 'true';
-  canvas.dataset.monsters = String(CONFIG.monsters.length);
+  const game = startGame(canvas);
+  game.ready.catch(() => {});
 }
