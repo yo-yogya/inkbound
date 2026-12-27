@@ -25,7 +25,19 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.phase).toBe('fight');
       expect(state.hp).toBe(CONFIG.fight.playerMaxHp);
       expect(state.hp).toBe(100);
-      expect(state.keys).toEqual({});
+      const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(97 + i));
+      expect(Object.keys(state.keys)).toEqual(letters);
+      for (const letter of letters) {
+        const expectedDurability = CONFIG.wear.vowels.includes(letter) ? 18 : 12;
+        expect(state.keys[letter]).toEqual({
+          letter,
+          wear: 0,
+          durability: expectedDurability,
+          uses: 0,
+          totalMs: 0,
+          samples: 0,
+        });
+      }
       expect(state.monster).toEqual({
         name: 'Blot',
         hp: 60,
@@ -44,6 +56,7 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       });
       expect(state.chain).toBe(0);
       expect(state.lastLetter).toBeNull();
+      expect(state.lastKeyTimeMs).toBeNull();
       expect(state.used).toBeInstanceOf(Set);
       expect(state.used.size).toBe(0);
       expect(state.input).toBe('');

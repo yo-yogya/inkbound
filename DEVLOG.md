@@ -127,3 +127,35 @@
 - Phase 1 is functionally complete pending merge of `task/5-minimal-canvas` into `main`.
 - Post-Phase 1 features: letter-by-letter attack line display, combo chain/multiplier/repair, key wear & tear (cracked/broken limits + jam sound), monster adaptation (`src/adapt/`), multi-monster progression (`Blot` -> `Smudge` -> `The Redactor`), menus/intro/restart flow, art, and sound.
 - Minor UX note from Chrome playtest: if `YOU LOST` occurs while `state.input` / `state.rejection` are non-empty, they stay visible on the defeat screen (unchanged for Phase 1; can be cleared/hidden in Phase 2 screen polish if desired).
+
+## Phase 2, Task 1 — Key Wear & Tear + Combo System (`task/6-combo-and-wear`)
+
+### What changed
+- Updated `SPEC.md` with confirmed Phase 2 details (broken-key total cap, repair timing after 5th-word wear/uses, adaptation tie-breakers/math/timing reset, and `intro`/`won`/`lost` screen flow).
+- Implemented pure, DOM-free key state, durability, wear limits, timing, usage tracking, and repair in `src/core/keys.js` (Gameplay role):
+  - `createKeys()`: initializes all 26 `a–z` keys (`18` durability for vowels `a e i o u`, `12` for consonants; `wear`, `uses`, `totalMs`, `samples` at `0`).
+  - `isCracked(key)` (`>= 70%`) and `isBroken(key)` (`>= 100%`).
+  - `addWear(keys, letters, amount)`: applies wear left-to-right (repeats included), skipping broken keys and capping keys at `durability - 1` when `maxBrokenKeys` (`5`) or `maxBrokenVowels` (`1`) is reached.
+  - `recordAcceptedWordUses(keys, word)` and `recordKeyTiming(keys, state, letter, nowMs)` (working `a–z` keys only, ignoring gaps `> 2000 ms`).
+  - `repairMostWornKey(keys)`: sets `wear = 0` on the key with highest `wear / durability` ratio (including broken keys; ties: most `uses`, then alphabetical).
+- Integrated combo chains (`getComboMultiplier`, broken-letter waiver incrementing `chain`, `round(length × multiplier)` damage), accepted-word `uses`/`wear`, and 5th-step repairs (`5, 10, 15, ...`) into `src/core/fight.js` (Gameplay role).
+- Updated `src/core/input.js` (Gameplay role) to jam broken `a–z` keys (`action: 'jammed'`, no input/timing change) and pass `nowMs` timing for working keys.
+- Updated `src/ui/keyboard.js` and `src/ui/app.js` (UI/Art role) to pass `nowFn` timestamps through `attachKeyboard`.
+- Updated `tests/fight.test.js` (`state.keys` 26-key check) and added 21 tests in `tests/comboWear.test.js` (QA role) covering durability, cracked/broken limits, jamming, timing/usage stats, combo multipliers, waivers, and 5th-step repairs.
+- Verified `npm test` (117 passed across 6 files), `npm run build`, and live Chrome playtest confirming chained damage (`57 -> 53 -> 48 -> 43 -> 35 -> 26 -> 16 -> 5 -> 0 YOU WIN`) surviving rejected `blorp` with 0 app console errors.
+
+### Files changed
+- `SPEC.md`
+- `DEVLOG.md`
+- `src/core/keys.js`
+- `src/core/fight.js`
+- `src/core/input.js`
+- `src/ui/keyboard.js`
+- `src/ui/app.js`
+- `tests/fight.test.js`
+- `tests/comboWear.test.js`
+
+### What is still open
+- Phase 2 Task 2: Monster adaptation (`src/adapt/adapt.js` — Armour, Speed, Target wear on unblocked attacks for Monsters 2 & 3).
+- Phase 2 Task 3: Multi-monster progression (`Blot` -> `Smudge` -> `The Redactor`), letter-by-letter attack lines (`attack.text` / `attack.shown`), and phase transitions (`menu`, `intro`, `fight`, `won`, `lost`).
+- Phase 2 Task 4: Full UI/Art & procedural Web Audio (keyboard wear display, combo/adaptation/attack-line rendering, menus/intro/end screens, jam/typewriter sounds).

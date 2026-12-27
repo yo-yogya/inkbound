@@ -38,23 +38,23 @@ Plain JavaScript (ES modules), HTML canvas, Vite, Vitest. No backend, no LLMs, n
 - Any other valid word restarts the chain at 1.
 - Chain resets at the start of each fight.
 - If the required letter's key is broken, the next word may start with any letter and keeps (increments) the chain.
-- Every 5th chain step (5, 10, 15, ...) sets wear to 0 on the key with the highest wear/durability ratio, including broken keys (ties: most uses, then alphabetical).
+- Every 5th chain step (5, 10, 15, ...) sets wear to 0 on the key with the highest wear/durability ratio, including broken keys (ties: most uses, then alphabetical), applied after the 5th word's wear and uses.
 
 ### Wear and Tear
 - Each letter in an accepted word adds 1 wear to its key, repeats included.
 - Durability: 18 for a e i o u, 12 for all others.
 - Cracked at 70% wear or more (visual and audio only). Broken at 100%: the key does nothing and plays a jam sound.
-- At most 5 broken keys, at most 1 of them a vowel. A key over either limit stops at durability − 1.
+- At most 5 broken keys total, at most 1 of them a vowel (max 1 vowel + 4 consonants, or up to 5 consonants). A key over either limit stops at durability − 1 (resolved left-to-right across a word's letters).
 
 ### It learns
-Track for each letter: times used, and average ms since the previous keypress (ignore gaps over 2000 ms). Stats are cumulative across the run: `uses` counts letters in accepted words, while `totalMs` and `samples` count every a-z keypress on a working key (excluding gaps over 2000 ms).
+Track for each letter: times used, and average ms since the previous keypress (ignore gaps over 2000 ms). Stats are cumulative across the run: `uses` counts letters in accepted words, while `totalMs` and `samples` count every a-z keypress on a working key (excluding gaps over 2000 ms; previous-keypress clock resets at each fight start).
 
 Before monsters 2 and 3:
-- **Armour:** the most used unbroken letter. Words containing it deal half damage, rounded up.
-- **Speed:** ms per character = base × clamp(player's average keypress ms / 300, 0.8, 1.2).
-- **Target:** unblocked attacks add 2 wear to each of the 2 slowest unbroken letters (same limits as above).
+- **Armour:** the most used unbroken letter (ties: alphabetical). Words containing it deal half damage, rounded up after the combo multiplier (`ceil(comboDamage / 2)`).
+- **Speed:** ms per character = base × clamp(player's average keypress ms / 300, 0.8, 1.2), using global mean `sum(totalMs) / sum(samples)` (`1.0 × base` if 0 samples).
+- **Target:** unblocked attacks add 2 wear to each of the 2 slowest unbroken letters with `samples > 0` (ties: most uses, then alphabetical; same limits as above).
 
-Show the player what the monster learned before the fight starts.
+Show the player what the monster learned before the fight starts (`intro` appears before Monster 1 with placeholder flavour/tutorial text and before Monsters 2 and 3 with learned traits; `Enter` or click advances `menu` -> `intro` -> `fight` and restarts from `won`/`lost`, where `input`/`rejection` are hidden).
 
 ## Data shapes
 ```js

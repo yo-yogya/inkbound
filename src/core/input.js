@@ -1,4 +1,5 @@
 import { submitWord } from './fight.js';
+import { isBroken, recordKeyTiming } from './keys.js';
 
 const LETTER_KEY_PATTERN = /^[a-zA-Z]$/;
 
@@ -6,9 +7,9 @@ const LETTER_KEY_PATTERN = /^[a-zA-Z]$/;
  * Create a standardized input handling result object.
  *
  * @param {boolean} handled Whether the key input was processed by the fight.
- * @param {'letter' | 'backspace' | 'enter' | 'ignored'} action Input action category.
+ * @param {'letter' | 'jammed' | 'backspace' | 'enter' | 'ignored'} action Input action category.
  * @param {{ accepted: boolean, reason: string | null, damage: number } | null} [result=null] Submission result for Enter, or null.
- * @returns {{ handled: boolean, action: 'letter' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
+ * @returns {{ handled: boolean, action: 'letter' | 'jammed' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
  */
 function createInputResult(handled, action, result = null) {
   return { handled, action, result };
@@ -44,15 +45,17 @@ function extractKeyInfo(keyOrEvent) {
 /**
  * Handle a single key press or key-event-like input for the active fight state.
  * Accepts a-z / A-Z letters (lowercased), Backspace, and Enter.
+ * Broken letter keys return `action: 'jammed'` without altering input, rejection, or timing.
  * Ignores inputs when not in the `'fight'` phase, when Ctrl/Meta/Alt modifiers
  * are held, or for any unsupported key.
  *
  * @param {object} state Current game/fight state.
  * @param {string | { key?: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean }} keyOrEvent Key name or key-event-like object.
  * @param {Set<string>} wordSet Dictionary of valid words.
- * @returns {{ handled: boolean, action: 'letter' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
+ * @param {number | null} [nowMs=null] Optional timestamp in milliseconds for keypress timing.
+ * @returns {{ handled: boolean, action: 'letter' | 'jammed' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }}
  */
-export function handleKeyInput(state, keyOrEvent, wordSet) {
+export function handleKeyInput(state, keyOrEvent, wordSet, nowMs = null) {
   if (!state || state.phase !== 'fight') {
     return createInputResult(false, 'ignored');
   }
@@ -83,8 +86,14 @@ export function handleKeyInput(state, keyOrEvent, wordSet) {
   }
 
   if (LETTER_KEY_PATTERN.test(key)) {
+    const letter = key.toLowerCase();
+    if (state.keys?.[letter] && isBroken(state.keys[letter])) {
+      return createInputResult(true, 'jammed');
+    }
+
+    recordKeyTiming(state.keys, state, letter, nowMs);
     const currentInput = typeof state.input === 'string' ? state.input : '';
-    state.input = currentInput + key.toLowerCase();
+    state.input = currentInput + letter;
     state.rejection = null;
     return createInputResult(true, 'letter');
   }

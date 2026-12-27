@@ -162,7 +162,8 @@ export function startGame(canvas, options = {}) {
         if (state && state.phase !== 'fight') {
           cleanup();
         }
-      }
+      },
+      nowFn
     );
 
     draw();

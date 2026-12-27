@@ -1,5 +1,12 @@
 import { CONFIG } from '../config.js';
 import { validateWord } from './words.js';
+import {
+  createKeys,
+  isBroken,
+  addWear,
+  recordAcceptedWordUses,
+  repairMostWornKey,
+} from './keys.js';
 
 /**
  * Create an attack state object.
@@ -48,7 +55,7 @@ export function pickAttackLength(randomFn = Math.random) {
 }
 
 /**
- * Create the initial Phase 1 fight state for Monster 1 (`CONFIG.monsters[0]`).
+ * Create the initial fight state for Monster 1 (`CONFIG.monsters[0]`).
  * Every fight begins with the configured pause (`CONFIG.fight.attackPauseMs`).
  *
  * @returns {object} Initial fight state object.
@@ -59,7 +66,7 @@ export function createFightState() {
   return {
     phase: 'fight',
     hp: CONFIG.fight.playerMaxHp,
-    keys: {},
+    keys: createKeys(),
     monster: {
       name: monsterConfig.name,
       hp: monsterConfig.hp,
@@ -71,11 +78,31 @@ export function createFightState() {
     attack: createAttackState(),
     chain: 0,
     lastLetter: null,
+    lastKeyTimeMs: null,
     used: new Set(),
     input: '',
     pauseMs: CONFIG.fight.attackPauseMs,
     rejection: null,
   };
+}
+
+/**
+ * Compute the combo damage multiplier for a given chain length.
+ * Returns `CONFIG.combo.baseMultiplier` for `chain <= 0`, otherwise steps up by
+ * `CONFIG.combo.stepBonus` per chain step above 1, capped at `CONFIG.combo.maxMultiplier`.
+ *
+ * @param {number} chain Current combo chain length.
+ * @returns {number} Combo multiplier.
+ */
+export function getComboMultiplier(chain) {
+  if (typeof chain !== 'number' || !Number.isFinite(chain) || chain <= 0) {
+    return CONFIG.combo.baseMultiplier;
+  }
+
+  return Math.min(
+    CONFIG.combo.maxMultiplier,
+    CONFIG.combo.baseMultiplier + CONFIG.combo.stepBonus * (chain - 1)
+  );
 }
 
 /**
@@ -160,7 +187,28 @@ export function submitWord(state, word, wordSet) {
     state.used = new Set([word]);
   }
 
-  const damage = word.length;
+  if (state.lastLetter === null || state.lastLetter === undefined) {
+    state.chain = 1;
+  } else if (word[0] === state.lastLetter || isBroken(state.keys?.[state.lastLetter])) {
+    state.chain = (typeof state.chain === 'number' ? state.chain : 0) + 1;
+  } else {
+    state.chain = 1;
+  }
+
+  state.lastLetter = word[word.length - 1];
+
+  const multiplier = getComboMultiplier(state.chain);
+  const damage = Math.round(word.length * multiplier);
+
+  if (state.keys) {
+    recordAcceptedWordUses(state.keys, word);
+    addWear(state.keys, word);
+  }
+
+  if (state.chain > 0 && state.chain % CONFIG.combo.repairEvery === 0 && state.keys) {
+    repairMostWornKey(state.keys);
+  }
+
   state.monster.hp = Math.max(0, state.monster.hp - damage);
   state.attack.blocked = true;
 

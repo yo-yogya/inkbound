@@ -51,14 +51,16 @@ function isFightInputKey(event) {
  * @param {EventTarget | null} [target] Event target to listen on; defaults to `window` when defined.
  * @param {object | (() => object)} [getState] Fight state object or getter returning the current state.
  * @param {Set<string> | (() => Set<string>)} [getWordSet] Dictionary Set or getter returning the word Set.
- * @param {(outcome: { handled: boolean, action: 'letter' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }, state: object) => void} [onChange] Callback invoked when an input is handled.
+ * @param {(outcome: { handled: boolean, action: 'letter' | 'jammed' | 'backspace' | 'enter' | 'ignored', result: { accepted: boolean, reason: string | null, damage: number } | null }, state: object) => void} [onChange] Callback invoked when an input is handled.
+ * @param {() => number} [nowFn] Timestamp provider in milliseconds; defaults to `() => performance.now()`.
  * @returns {() => void} Cleanup function that removes the `'keydown'` listener.
  */
 export function attachKeyboard(
   target = typeof window !== 'undefined' ? window : null,
   getState,
   getWordSet,
-  onChange
+  onChange,
+  nowFn = () => performance.now()
 ) {
   assertEventTarget(target);
 
@@ -75,7 +77,8 @@ export function attachKeyboard(
       event.preventDefault?.();
     }
 
-    const outcome = handleKeyInput(state, event, wordSet);
+    const timestamp = typeof nowFn === 'function' ? nowFn() : null;
+    const outcome = handleKeyInput(state, event, wordSet, timestamp);
     if (outcome.handled && typeof onChange === 'function') {
       onChange(outcome, state);
     }
