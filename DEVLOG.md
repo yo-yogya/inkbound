@@ -230,6 +230,26 @@
 - `tests/sound.test.js`
 
 ### What is still open
-- Pending approval to merge `task/9-full-ui-and-audio` into `main` (completing Phase 2 and the full `SPEC.md` feature set).
+- Phase 2 and all `SPEC.md` core/adapt/UI/sound features are merged into `main` (`f22424d`).
 - User replacement of final monster flavour text, attack lines, and tutorial copy in `src/core/placeholders.js` (currently short placeholders per instructions).
 - Optional future polish: adding ARIA/button semantics for `<canvas id="game">` if screen-reader focus is desired, and running `npm run build` / zipping `dist/` for itch.io upload.
+
+## Phase 2, Task 5 — Release Prep & itch.io Packaging (`task/10-package-itch`)
+
+### What changed
+- Updated `.gitignore` to ignore `*.zip` build artifacts so generated release archives stay out of Git history.
+- Updated `DEVLOG.md` (fixing the stale Task 4 pending-merge note since `task/9-full-ui-and-audio` was merged into `main` at `f22424d`) and synced `AGENT_HANDOFF.md` for repository handoff.
+- Re-ran `npm test` (157 passed across 9 files), built `dist/` via `npm run build`, verified `vite preview` serves `/`, `/assets/index-B70JQ9pR.js`, and `/words.txt` with HTTP 200, and packaged `dist/` into `inkbound-html5.zip` (`468,373` bytes) with POSIX forward-slash root entries (`index.html`, `words.txt`, `assets/index-B70JQ9pR.js`).
+- Preserved placeholder copy in `src/core/placeholders.js` untouched per rule ("I will write the final versions").
+
+### Files changed
+- `.gitignore`
+- `AGENT_HANDOFF.md`
+- `DEVLOG.md`
+- `inkbound-html5.zip` (gitignored release artifact in repo root)
+
+### What is still open
+- **Git remote push:** Blocked because no Git remote is configured (`git remote -v` is empty); waiting for remote URL.
+- **Final copy swap:** Waiting for user-written tutorial text, monster flavour lines, and `30–50` character attack lines for `src/core/placeholders.js` (rebuild and re-zip `inkbound-html5.zip` once swapped).
+- **Optional `<canvas>` accessibility:** Confirm whether to add `role`/`aria-label` on `<canvas id="game">` in `index.html`.
+- **Browser preview re-check:** Live Chrome verification on `vite preview` could not run here because Chrome remote debugging (`DevToolsActivePort`) was unavailable (no `src/` files changed since the Chrome E2E pass on `f22424d`).
