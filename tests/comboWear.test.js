@@ -139,7 +139,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
     });
 
     it('enforces max 5 broken keys total and max 1 broken vowel', () => {
-      // 1 broken vowel + 4 broken consonants blocks a 5th consonant at 11
       const keysA = createKeys();
       keysA.a.wear = 18;
       keysA.b.wear = 12;
@@ -154,7 +153,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(resA.newlyBroken).toEqual([]);
       expect(countBroken(keysA)).toEqual({ total: 5, vowels: 1 });
 
-      // 1 broken vowel blocks a 2nd vowel at 17
       const keysB = createKeys();
       keysB.a.wear = 18;
       keysB.e.wear = 17;
@@ -165,7 +163,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(resB.newlyBroken).toEqual([]);
       expect(countBroken(keysB)).toEqual({ total: 1, vowels: 1 });
 
-      // 5 broken consonants blocks a 1st vowel at 17
       const keysC = createKeys();
       keysC.b.wear = 12;
       keysC.c.wear = 12;
@@ -182,7 +179,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
     });
 
     it('resolves limits left-to-right across letters in a word and caps repeated letters', () => {
-      // 4 broken consonants; both g and h are at 11 -> 'gh' breaks g and stops h at 11
       const keys1 = createKeys();
       keys1.b.wear = 12;
       keys1.c.wear = 12;
@@ -196,7 +192,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(keys1.h.wear).toBe(11);
       expect(res1.newlyBroken).toEqual(['g']);
 
-      // Reverse order: 'hg' breaks h and stops g at 11
       const keys2 = createKeys();
       keys2.b.wear = 12;
       keys2.c.wear = 12;
@@ -210,7 +205,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(keys2.g.wear).toBe(11);
       expect(res2.newlyBroken).toEqual(['h']);
 
-      // Both vowels a and e at 17 -> 'ea' breaks e and stops a at 17
       const keys3 = createKeys();
       keys3.a.wear = 17;
       keys3.e.wear = 17;
@@ -220,7 +214,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(keys3.a.wear).toBe(17);
       expect(res3.newlyBroken).toEqual(['e']);
 
-      // Repeated letter hitting the limit mid-word stops cleanly at durability - 1
       const keys4 = createKeys();
       keys4.a.wear = 18;
       keys4.b.wear = 12;
@@ -304,7 +297,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
     it('counts uses only for accepted words, never for rejected words, paused Enter, or backspaced letters', () => {
       const state = createFightState();
 
-      // Typing + Backspace during pause does not add uses
       handleKeyInput(state, 'c', enableWordSet, 100);
       handleKeyInput(state, 'a', enableWordSet, 200);
       handleKeyInput(state, 'z', enableWordSet, 300);
@@ -312,17 +304,14 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       handleKeyInput(state, 't', enableWordSet, 400);
       expect(state.input).toBe('cat');
 
-      // Paused Enter does not add uses
       expect(handleKeyInput(state, 'Enter', enableWordSet, 500).result.reason).toBe('paused');
       expect(state.keys.c.uses).toBe(0);
       expect(state.keys.a.uses).toBe(0);
       expect(state.keys.t.uses).toBe(0);
       expect(state.keys.z.uses).toBe(0);
 
-      // Unpause
       advanceFight(state, CONFIG.fight.attackPauseMs, () => 0);
 
-      // Rejected unknown word ('catz') leaves uses untouched
       handleKeyInput(state, 'z', enableWordSet, 600);
       expect(handleKeyInput(state, 'Enter', enableWordSet, 700).result).toEqual({
         accepted: false,
@@ -332,7 +321,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(state.keys.z.uses).toBe(0);
       expect(state.keys.c.uses).toBe(0);
 
-      // Backspace to 'cat' and submit -> c: 1, a: 1, t: 1, z: 0
       handleKeyInput(state, 'Backspace', enableWordSet, 800);
       expect(handleKeyInput(state, 'Enter', enableWordSet, 900).result.accepted).toBe(true);
       expect(state.keys.c.uses).toBe(1);
@@ -340,7 +328,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(state.keys.t.uses).toBe(1);
       expect(state.keys.z.uses).toBe(0);
 
-      // Rejected repeated word ('cat') leaves uses untouched
       expect(submitWord(state, 'cat', enableWordSet)).toEqual({
         accepted: false,
         reason: 'repeated',
@@ -350,7 +337,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(state.keys.a.uses).toBe(1);
       expect(state.keys.t.uses).toBe(1);
 
-      // Accepted word with repeats ('assess') counts every letter instance
       expect(submitWord(state, 'assess', enableWordSet).accepted).toBe(true);
       expect(state.keys.a.uses).toBe(2);
       expect(state.keys.s.uses).toBe(4);
@@ -361,37 +347,31 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       const state = createActiveFightState();
       expect(state.lastKeyTimeMs).toBeNull();
 
-      // First keypress sets baseline timestamp without adding a sample
       expect(recordKeyTiming(state.keys, state, 'a', 1000)).toBe(true);
       expect(state.lastKeyTimeMs).toBe(1000);
       expect(state.keys.a.totalMs).toBe(0);
       expect(state.keys.a.samples).toBe(0);
 
-      // Boundary gap = 0 ms
       expect(recordKeyTiming(state.keys, state, 'b', 1000)).toBe(true);
       expect(state.lastKeyTimeMs).toBe(1000);
       expect(state.keys.b.totalMs).toBe(0);
       expect(state.keys.b.samples).toBe(1);
 
-      // Boundary gap = 2000 ms
       expect(recordKeyTiming(state.keys, state, 'c', 3000)).toBe(true);
       expect(state.lastKeyTimeMs).toBe(3000);
       expect(state.keys.c.totalMs).toBe(2000);
       expect(state.keys.c.samples).toBe(1);
 
-      // Gap = 2001 ms (> 2000): ignored for totalMs/samples, still updates lastKeyTimeMs
       expect(recordKeyTiming(state.keys, state, 'd', 5001)).toBe(true);
       expect(state.lastKeyTimeMs).toBe(5001);
       expect(state.keys.d.totalMs).toBe(0);
       expect(state.keys.d.samples).toBe(0);
 
-      // Subsequent gap = 350 ms measures from 5001
       expect(recordKeyTiming(state.keys, state, 'd', 5351)).toBe(true);
       expect(state.lastKeyTimeMs).toBe(5351);
       expect(state.keys.d.totalMs).toBe(350);
       expect(state.keys.d.samples).toBe(1);
 
-      // Negative gap ignored for stats, updates lastKeyTimeMs
       expect(recordKeyTiming(state.keys, state, 'e', 5000)).toBe(true);
       expect(state.lastKeyTimeMs).toBe(5000);
       expect(state.keys.e.totalMs).toBe(0);
@@ -407,7 +387,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
 
       const detach = attachKeyboard(target, state, enableWordSet, undefined, nowFn);
 
-      // Type 'c' (100), 'a' (350, +250), 't' (750, +400), 'x' (2800, gap=2050 ignored!), Backspace (2950), Enter (3100)
       target.dispatchEvent(createKeyDownEvent('c'));
       target.dispatchEvent(createKeyDownEvent('a'));
       target.dispatchEvent(createKeyDownEvent('t'));
@@ -445,17 +424,17 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
     it('chains valid words up to 3.0x cap (9+) and resets chain to 1 on non-chaining words', () => {
       const state = createActiveFightState(500);
       const chainWords = [
-        { word: 'cat', expectedChain: 1, expectedDamage: 3 }, // 3 * 1.0 = 3
-        { word: 'tab', expectedChain: 2, expectedDamage: 4 }, // 3 * 1.25 = 3.75 -> 4
-        { word: 'bat', expectedChain: 3, expectedDamage: 5 }, // 3 * 1.5 = 4.5 -> 5
-        { word: 'tap', expectedChain: 4, expectedDamage: 5 }, // 3 * 1.75 = 5.25 -> 5
-        { word: 'pat', expectedChain: 5, expectedDamage: 6 }, // 3 * 2.0 = 6
-        { word: 'top', expectedChain: 6, expectedDamage: 7 }, // 3 * 2.25 = 6.75 -> 7
-        { word: 'pot', expectedChain: 7, expectedDamage: 8 }, // 3 * 2.5 = 7.5 -> 8
-        { word: 'ten', expectedChain: 8, expectedDamage: 8 }, // 3 * 2.75 = 8.25 -> 8
-        { word: 'net', expectedChain: 9, expectedDamage: 9 }, // 3 * 3.0 = 9
-        { word: 'tar', expectedChain: 10, expectedDamage: 9 }, // 3 * 3.0 = 9
-        { word: 'rapid', expectedChain: 11, expectedDamage: 15 }, // 5 * 3.0 = 15 (capped at 3.0x)
+        { word: 'cat', expectedChain: 1, expectedDamage: 3 },
+        { word: 'tab', expectedChain: 2, expectedDamage: 4 },
+        { word: 'bat', expectedChain: 3, expectedDamage: 5 },
+        { word: 'tap', expectedChain: 4, expectedDamage: 5 },
+        { word: 'pat', expectedChain: 5, expectedDamage: 6 },
+        { word: 'top', expectedChain: 6, expectedDamage: 7 },
+        { word: 'pot', expectedChain: 7, expectedDamage: 8 },
+        { word: 'ten', expectedChain: 8, expectedDamage: 8 },
+        { word: 'net', expectedChain: 9, expectedDamage: 9 },
+        { word: 'tar', expectedChain: 10, expectedDamage: 9 },
+        { word: 'rapid', expectedChain: 11, expectedDamage: 15 },
       ];
 
       for (const { word, expectedChain, expectedDamage } of chainWords) {
@@ -465,7 +444,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
         expect(state.lastLetter).toBe(word[word.length - 1]);
       }
 
-      // Non-chaining word (lastLetter is 'd', submitting 'owl') resets chain to 1
       expect(submitWord(state, 'owl', enableWordSet)).toEqual({
         accepted: true,
         reason: null,
@@ -476,12 +454,10 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
     });
 
     it('rounds damage both up and down with Math.round(length * multiplier)', () => {
-      // Round up: 3 * 1.25 = 3.75 -> 4
       const upState = createActiveFightState(200);
       submitWord(upState, 'cat', enableWordSet);
       expect(submitWord(upState, 'tab', enableWordSet).damage).toBe(4);
 
-      // Round down: 5 * 1.25 = 6.25 -> 6
       const downState = createActiveFightState(200);
       submitWord(downState, 'cat', enableWordSet);
       expect(submitWord(downState, 'tiger', enableWordSet).damage).toBe(6);
@@ -508,7 +484,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
         }
       }
 
-      // Advance to between-attack pause and attempt paused submission
       advanceFight(state, state.attack.remainingMs, () => 0);
       expect(state.pauseMs).toBe(CONFIG.fight.attackPauseMs);
       expect(submitWord(state, 'bat', enableWordSet)).toEqual({
@@ -526,50 +501,45 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
 
     it('applies broken-letter waiver only when state.keys[state.lastLetter] is broken', () => {
       const state = createActiveFightState(200);
-      submitWord(state, 'cat', enableWordSet); // chain = 1, lastLetter = 't'
+      submitWord(state, 'cat', enableWordSet);
 
-      // Breaking an unrelated key ('z') does NOT waive the chaining requirement
       state.keys.z.wear = 12;
       expect(submitWord(state, 'ink', enableWordSet)).toEqual({
         accepted: true,
         reason: null,
-        damage: 3, // reset to chain 1
+        damage: 3,
       });
       expect(state.chain).toBe(1);
       expect(state.lastLetter).toBe('k');
 
-      // Breaking state.lastLetter ('k') waives starting letter and increments chain
       state.keys.k.wear = 12;
       expect(submitWord(state, 'owl', enableWordSet)).toEqual({
         accepted: true,
         reason: null,
-        damage: 4, // chain 2: round(3 * 1.25) = 4
+        damage: 4,
       });
       expect(state.chain).toBe(2);
       expect(state.lastLetter).toBe('l');
     });
 
     it('repairs highest wear/durability ratio key (including broken keys) with ties by uses then alpha', () => {
-      // Returns null when no key has wear
       const cleanKeys = createKeys();
       expect(repairMostWornKey(cleanKeys)).toBeNull();
 
-      // 9/12 (0.75) beats 13/18 (~0.722) even though 13 > 9 raw wear
       const ratioKeys = createKeys();
-      ratioKeys.a.wear = 13; // 13/18 ≈ 0.722
+      ratioKeys.a.wear = 13;
       ratioKeys.a.uses = 20;
-      ratioKeys.b.wear = 9; // 9/12 = 0.75
+      ratioKeys.b.wear = 9;
       ratioKeys.b.uses = 1;
       expect(repairMostWornKey(ratioKeys)).toBe('b');
       expect(ratioKeys.b.wear).toBe(0);
       expect(ratioKeys.b.uses).toBe(1);
       expect(ratioKeys.a.wear).toBe(13);
 
-      // Includes broken keys (12/12 = 1.0 beats 11/12 and 17/18) and preserves timing/uses
       const brokenKeys = createKeys();
-      brokenKeys.e.wear = 17; // 17/18
-      brokenKeys.c.wear = 11; // 11/12
-      brokenKeys.k.wear = 12; // 12/12 (broken)
+      brokenKeys.e.wear = 17;
+      brokenKeys.c.wear = 11;
+      brokenKeys.k.wear = 12;
       brokenKeys.k.uses = 5;
       brokenKeys.k.totalMs = 900;
       brokenKeys.k.samples = 3;
@@ -580,7 +550,6 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(brokenKeys.k.totalMs).toBe(900);
       expect(brokenKeys.k.samples).toBe(3);
 
-      // Tie on ratio (6/12 = 0.5 vs 9/18 = 0.5) broken by most uses
       const tieUsesKeys = createKeys();
       tieUsesKeys.b.wear = 6;
       tieUsesKeys.b.uses = 4;
@@ -589,11 +558,10 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(repairMostWornKey(tieUsesKeys)).toBe('e');
       expect(tieUsesKeys.e.wear).toBe(0);
 
-      // Tie on both ratio and uses broken alphabetically
       const tieAlphaKeys = createKeys();
-      tieAlphaKeys.e.wear = 9; // 0.5
+      tieAlphaKeys.e.wear = 9;
       tieAlphaKeys.e.uses = 4;
-      tieAlphaKeys.b.wear = 6; // 0.5
+      tieAlphaKeys.b.wear = 6;
       tieAlphaKeys.b.uses = 4;
       expect(repairMostWornKey(tieAlphaKeys)).toBe('b');
       expect(tieAlphaKeys.b.wear).toBe(0);
@@ -602,19 +570,16 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
     it('applies 5th-step repair on chain 5, 10, ... after the 5th word adds its wear and uses', () => {
       const state = createActiveFightState(500);
 
-      submitWord(state, 'cat', enableWordSet); // chain 1
-      submitWord(state, 'tab', enableWordSet); // chain 2
-      submitWord(state, 'bat', enableWordSet); // chain 3
-      submitWord(state, 'tap', enableWordSet); // chain 4
+      submitWord(state, 'cat', enableWordSet);
+      submitWord(state, 'tab', enableWordSet);
+      submitWord(state, 'bat', enableWordSet);
+      submitWord(state, 'tap', enableWordSet);
 
-      // Before step 5: z is highest at 6/12 (uses: 1), while p is 5/12 (uses: 1).
-      // Submitting 'pat' (chain 5) adds +1 wear and +1 use to p -> 6/12 with uses: 2,
-      // tying z on ratio and beating z on uses ONLY because wear & uses apply before repair.
       state.keys.z.wear = 6;
       state.keys.z.uses = 1;
       state.keys.p.wear = 5;
 
-      submitWord(state, 'pat', enableWordSet); // chain 5
+      submitWord(state, 'pat', enableWordSet);
       expect(state.chain).toBe(5);
       expect(state.keys.p.wear).toBe(0);
       expect(state.keys.p.uses).toBe(2);
@@ -622,14 +587,13 @@ describe('Phase 2 Task 1: combo chains, key wear, and timing/usage tracking', ()
       expect(state.keys.a.wear).toBe(5);
       expect(state.keys.t.wear).toBe(5);
 
-      // Step 10 also triggers repair after the 10th word's wear and uses
-      submitWord(state, 'top', enableWordSet); // chain 6
-      submitWord(state, 'pot', enableWordSet); // chain 7
-      submitWord(state, 'ten', enableWordSet); // chain 8
-      submitWord(state, 'net', enableWordSet); // chain 9 -> t is now 9/12 (uses: 9)
+      submitWord(state, 'top', enableWordSet);
+      submitWord(state, 'pot', enableWordSet);
+      submitWord(state, 'ten', enableWordSet);
+      submitWord(state, 'net', enableWordSet);
       expect(state.keys.t.wear).toBe(9);
 
-      submitWord(state, 'tar', enableWordSet); // chain 10 -> t reaches 10/12 then repairs to 0
+      submitWord(state, 'tar', enableWordSet);
       expect(state.chain).toBe(10);
       expect(state.keys.t.wear).toBe(0);
       expect(state.keys.t.uses).toBe(10);

@@ -59,7 +59,6 @@ describe('Phase 1 Task 2: word list loading and validation', () => {
       expect(enableWordSet.has('cat')).toBe(true);
       expect(enableWordSet.has('zyzzyvas')).toBe(true);
 
-      // 2-letter words exist in raw ENABLE list but must be filtered out
       expect(rawWordsText).toMatch(/^aa\r?\n/);
       expect(enableWordSet.has('aa')).toBe(false);
       expect(enableWordSet.has('ab')).toBe(false);

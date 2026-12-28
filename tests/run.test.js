@@ -117,18 +117,15 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         expect(pickAttackLine(monsterIndex, () => 0.5)).toBe(pool[Math.floor(0.5 * pool.length)]);
         expect(pickAttackLine(monsterIndex, () => 0.999999)).toBe(pool[pool.length - 1]);
 
-        // Deterministic across repeated calls
         expect(pickAttackLine(monsterIndex, () => 0.5)).toBe(
           pickAttackLine(monsterIndex, () => 0.5)
         );
 
-        // Clamping for -1, 1, and NaN
         expect(pickAttackLine(monsterIndex, () => -1)).toBe(pool[0]);
         expect(pickAttackLine(monsterIndex, () => 1)).toBe(pool[pool.length - 1]);
         expect(pickAttackLine(monsterIndex, () => Number.NaN)).toBe(pool[0]);
       }
 
-      // Invalid monster indices fall back to Monster 0 pool
       const fallbackPool = ATTACK_LINES[0];
       for (const badIndex of [-1, 3, 99, 1.5, Number.NaN, null, '1']) {
         expect(pickAttackLine(badIndex, () => 0)).toBe(fallbackPool[0]);
@@ -159,19 +156,16 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.attack.totalMs).toBe(expectedText.length * charMs);
       expect(state.attack.remainingMs).toBe(expectedText.length * charMs);
 
-      // Sub-character elapsed time does not reveal the first character prematurely
       advanceFight(state, charMs - 1, rng);
       expect(state.attack.shown).toBe(0);
       advanceFight(state, 1, rng);
       expect(state.attack.shown).toBe(1);
 
-      // Step one character per 120 ms up to text.length - 1
       for (let expectedShown = 2; expectedShown < expectedText.length; expectedShown += 1) {
         advanceFight(state, charMs, rng);
         expect(state.attack.shown).toBe(expectedShown);
       }
 
-      // On lethal completion, shown reaches text.length cleanly
       state.hp = CONFIG.fight.unblockedDamage;
       advanceFight(state, charMs, rng);
       expect(state.phase).toBe('lost');
@@ -183,7 +177,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       const state = createRunState();
       state.monsterIndex = 1;
       state.keys.a.totalMs = 510;
-      state.keys.a.samples = 2; // global mean = 255 ms -> charMs = 105 * 255 / 300 = 89.25 ms
+      state.keys.a.samples = 2;
       state.monster = adaptMonster(CONFIG.monsters[1], 1, state.keys);
       expect(state.monster.charMs).toBe(89.25);
 
@@ -197,19 +191,16 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.attack.shown).toBe(0);
       expect(state.attack.totalMs).toBe(expectedText.length * 89.25);
 
-      // Sub-character step at 89 ms remains at 0; completing 0.25 ms reveals character 1
       advanceFight(state, 89, rng);
       expect(state.attack.shown).toBe(0);
       advanceFight(state, 0.25, rng);
       expect(state.attack.shown).toBe(1);
 
-      // Advance character-by-character across multiple fractional steps up to text.length - 1
       for (let expectedShown = 2; expectedShown < expectedText.length; expectedShown += 1) {
         advanceFight(state, 89.25, rng);
         expect(state.attack.shown).toBe(expectedShown);
       }
 
-      // Lethal completion reaches text.length on the final 89.25 ms step
       state.hp = CONFIG.fight.unblockedDamage;
       advanceFight(state, 89.25, rng);
       expect(state.phase).toBe('lost');
@@ -235,14 +226,12 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.attack.blocked).toBe(true);
       expect(state.attack.shown).toBe(5);
 
-      // Blocked line continues typing one character per charMs until completion
       for (let expectedShown = 6; expectedShown < expectedText.length; expectedShown += 1) {
         advanceFight(state, charMs, rng);
         expect(state.attack.blocked).toBe(true);
         expect(state.attack.shown).toBe(expectedShown);
       }
 
-      // Completing the final charMs finishes the blocked attack with 0 damage and enters pause
       advanceFight(state, charMs, rng);
       expect(state.hp).toBe(CONFIG.fight.playerMaxHp);
       expect(state.phase).toBe('fight');
@@ -276,7 +265,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       });
       expect(state.useAttackLines).toBe(true);
 
-      // Non-fight phases ignore gameplay actions
       expect(handleKeyInput(state, 'a', enableWordSet, 1000)).toEqual({
         handled: false,
         action: 'ignored',
@@ -288,7 +276,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         damage: 0,
       });
 
-      // menu -> intro
       advancePhase(state);
       expect(state.phase).toBe('intro');
 
@@ -302,12 +289,10 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(intro1.flavour).toBe(MONSTER_FLAVOUR[0]);
       expect(intro1.flavour.length).toBeGreaterThan(0);
 
-      // intro -> fight
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.pauseMs).toBe(1500);
 
-      // Calling advancePhase during active fight does nothing
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.pauseMs).toBe(1500);
@@ -317,21 +302,18 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       const state = createRunState();
       const rng = () => 0;
 
-      advancePhase(state); // menu -> intro (Slime)
-      advancePhase(state); // intro -> fight (Slime)
+      advancePhase(state);
+      advancePhase(state);
 
-      // Take 15 unblocked damage in Fight 1 so hp drops below 100
       advanceFight(state, CONFIG.fight.attackPauseMs, rng);
       expect(state.attack.text).toBe(ATTACK_LINES[0][0]);
       advanceFight(state, state.attack.totalMs, rng);
       expect(state.hp).toBe(85);
       expect(state.pauseMs).toBe(CONFIG.fight.attackPauseMs);
 
-      // Start Fight 1 attack 2
       advanceFight(state, CONFIG.fight.attackPauseMs, rng);
       expect(state.pauseMs).toBe(0);
 
-      // Trigger a rejection first so we verify beating Slime clears rejection too
       expect(submitWord(state, 'blorp', enableWordSet)).toEqual({
         accepted: false,
         reason: 'unknown',
@@ -339,11 +321,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       });
       expect(state.rejection).toBe('unknown');
 
-      // Type 5 chained words in Fight 1 via handleKeyInput(..., nowMs):
-      // 41 letters -> 40 timed samples (first keypress has lastKeyTimeMs === null)
-      // 'm' = 600 ms (1 sample), 'd' = 480 ms (1 sample), 38 other samples = 240 ms
-      // totalMs = 10200, samples = 40 -> mean = 255 ms -> Ghost.charMs = 105 * 255 / 300 = 89.25 ms
-      // Chain 5 ('statutes') also repairs 't' (11/12) to wear: 0, leaving t.uses === 11 as Ghost.armour
       let clockMs = 1000;
       let mSlowDone = false;
       let dSlowDone = false;
@@ -363,7 +340,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         clockMs = res.nowMs;
       }
 
-      // Beating Slime transitions immediately to Monster 2 intro with adapted Ghost and reset round fields
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(1);
       expect(state.hp).toBe(100);
@@ -383,9 +359,8 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         targets: ['m', 'd'],
       });
 
-      // Cumulative wear & stats preserved from Fight 1
       expect(state.keys.t.uses).toBe(11);
-      expect(state.keys.t.wear).toBe(0); // repaired on Fight 1 chain 5
+      expect(state.keys.t.wear).toBe(0);
       expect(state.keys.e.uses).toBe(8);
       expect(state.keys.e.wear).toBe(8);
       expect(state.keys.r.uses).toBe(7);
@@ -401,15 +376,12 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(intro2.flavour).toBe(MONSTER_FLAVOUR[1]);
       expect(intro2.monster).toBe(state.monster);
 
-      // Start Fight 2 (Ghost)
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.pauseMs).toBe(1500);
       advanceFight(state, CONFIG.fight.attackPauseMs, rng);
       expect(state.attack.text).toBe(ATTACK_LINES[1][0]);
 
-      // First keypress in Fight 2 occurs just 50 ms after Fight 1's last keypress,
-      // verifying lastKeyTimeMs reset prevents cross-fight gaps from being recorded
       clockMs += 50;
       const samplesBeforeFight2 = Object.values(state.keys).reduce(
         (sum, key) => sum + key.samples,
@@ -428,7 +400,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(samplesAfterFirstFight2Key).toBe(40);
       expect(state.lastKeyTimeMs).toBe(clockMs);
 
-      // Finish typing 'statutes' (reused from Fight 1!) and verify 't' armour halves 8 -> 4
       for (const ch of 'tatutes') {
         clockMs += 230;
         expect(handleKeyInput(state, ch, enableWordSet, clockMs).action).toBe('letter');
@@ -441,10 +412,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       });
       expect(state.monster.hp).toBe(86);
 
-      // Finish Fight 2 (Ghost): 53 total Fight 2 samples (1090 ms on 'k', 230 ms on 52 others)
-      // Cumulative totals after Fight 2: 10200 + 13050 = 23250 ms across 40 + 53 = 93 samples -> 250 ms mean
-      // Skeleton.charMs = 90 * 250 / 300 = 75 ms; 'e' reaches 17 uses (> 't' at 14) -> armour 'e'
-      // 'k' (1090 ms in Fight 2) + 'd' (480 ms from Fight 1) become targets ['k', 'd']
       let kSlowDone = false;
       const fight2RemainingWords = [
         'sense',
@@ -465,7 +432,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         clockMs = res.nowMs;
       }
 
-      // Beating Ghost transitions to Monster 3 intro with accumulated stats from Fight 1 + Fight 2
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(2);
       expect(state.hp).toBe(100);
@@ -489,7 +455,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(intro3.tutorial).toEqual([]);
       expect(intro3.flavour).toBe(MONSTER_FLAVOUR[2]);
 
-      // Start Fight 3 (Skeleton)
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.pauseMs).toBe(1500);
@@ -498,7 +463,7 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
 
       const fight3Words = [
         'photocopying',
-        'gynaecology', // contains 'e' armour: round(11 * 1.25) = 14 -> ceil(14/2) = 7
+        'gynaecology',
         'yachting',
         'gallicizing',
         'glaciological',
@@ -510,12 +475,10 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
         clockMs = res.nowMs;
       }
 
-      // Beating Skeleton sets phase to 'won' immediately
       expect(state.monster.hp).toBe(0);
       expect(state.phase).toBe('won');
       expect(state.monsterIndex).toBe(2);
 
-      // Restarting from 'won' resets full run back to Monster 1 intro
       advancePhase(state);
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(0);
@@ -543,11 +506,10 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       const state = createRunState();
       const rng = () => 0;
 
-      advancePhase(state); // menu -> intro
-      advancePhase(state); // intro -> fight (Slime)
+      advancePhase(state);
+      advancePhase(state);
       advanceFight(state, CONFIG.fight.attackPauseMs, rng);
 
-      // Defeat Slime with real keystrokes so wear, uses, and samples are non-zero
       let clockMs = 5000;
       for (const word of ['tatter', 'reenter', 'retreat', 'thunderstorms', 'statutes']) {
         const res = typeAndSubmitWord(state, word, enableWordSet, clockMs, () => 250);
@@ -557,14 +519,12 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(1);
 
-      // Enter Monster 2 (Ghost) and suffer 7 unblocked attacks -> hp drops 100 -> 0
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.monster.targets).toEqual(['t', 'e']);
       for (let attack = 0; attack < 7; attack += 1) {
         advanceFight(state, CONFIG.fight.attackPauseMs, rng);
         if (attack === 6) {
-          // Leave active input and rejection before the lethal hit completes
           handleKeyInput(state, 'a', enableWordSet, clockMs + 200);
           handleKeyInput(state, 'b', enableWordSet, clockMs + 400);
           handleKeyInput(state, 'Enter', enableWordSet, clockMs + 400);
@@ -580,7 +540,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(state.keys.t.wear).toBe(state.keys.t.durability);
       expect(state.keys.e.wear).toBe(state.keys.e.durability);
 
-      // Restarting from 'lost' resets keys, monsterIndex, hp, and phase to 'intro'
       advancePhase(state);
       expect(state.phase).toBe('intro');
       expect(state.monsterIndex).toBe(0);
@@ -607,7 +566,6 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
       expect(restartedIntro.tutorial).toEqual(TUTORIAL_TEXT);
       expect(restartedIntro.flavour).toBe(MONSTER_FLAVOUR[0]);
 
-      // Advancing from restarted intro enters Fight 1 normally
       advancePhase(state);
       expect(state.phase).toBe('fight');
       expect(state.pauseMs).toBe(1500);

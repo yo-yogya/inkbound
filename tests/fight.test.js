@@ -85,7 +85,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(pickAttackLength(() => 0.5)).toBe(40);
       expect(pickAttackLength(() => 0.999999)).toBe(50);
 
-      // Out-of-range and non-finite RNG values clamp safely to [30, 50]
       expect(pickAttackLength(() => -0.5)).toBe(30);
       expect(pickAttackLength(() => 1)).toBe(50);
       expect(pickAttackLength(() => 2.5)).toBe(50);
@@ -106,13 +105,11 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
         const state = createFightState();
         const rng = vi.fn(() => value);
 
-        // Still inside initial 1500 ms pause after 1499 ms
         advanceFight(state, 1499, rng);
         expect(state.pauseMs).toBe(1);
         expect(state.attack.remainingMs).toBe(0);
         expect(rng).not.toHaveBeenCalled();
 
-        // Completing the pause triggers the attack countdown
         advanceFight(state, 1, rng);
         expect(rng).toHaveBeenCalledTimes(1);
         expect(state.pauseMs).toBe(0);
@@ -121,7 +118,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
         expect(state.attack.remainingMs).toBe(expectedTotalMs);
         expect(state.attack.blocked).toBe(false);
 
-        // Advancing mid-attack counts down linearly
         advanceFight(state, 500, rng);
         expect(state.attack.remainingMs).toBe(expectedTotalMs - 500);
         expect(state.attack.totalMs).toBe(expectedTotalMs);
@@ -138,7 +134,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.pauseMs).toBe(1500);
       expect(state.attack.remainingMs).toBe(0);
 
-      // 1500 ms pause + 600 ms into the 3600 ms attack
       advanceFight(state, 2100, rng);
       expect(state.pauseMs).toBe(0);
       expect(state.attack.length).toBe(30);
@@ -163,7 +158,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.attack).toEqual(attackBefore);
       expect(state.rejection).toBeNull();
 
-      // Still paused after 1000 ms (500 ms remaining); even invalid words get 'paused'
       advanceFight(state, 1000, () => 0);
       expect(state.pauseMs).toBe(500);
       expect(submitWord(state, 'xx', enableWordSet)).toEqual({
@@ -182,7 +176,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       const state = createFightState();
       const rng = () => 0;
 
-      // Enter attack 1 (3600 ms), trigger a rejection, then let attack 1 complete unblocked
       advanceFight(state, 1500, rng);
       expect(submitWord(state, 'blorp', enableWordSet)).toEqual({
         accepted: false,
@@ -208,7 +201,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.attack).toEqual(attackSnapshot);
       expect(state.rejection).toBe('unknown');
 
-      // Still paused at 1499 ms elapsed into the between-attacks pause
       advanceFight(state, 1499, rng);
       expect(state.pauseMs).toBe(1);
       expect(submitWord(state, 'blot', enableWordSet)).toEqual({
@@ -229,12 +221,10 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       const state = createFightState();
       const rng = () => 0;
 
-      // Start attack 1 (30 * 120 = 3600 ms) and advance 500 ms
       advanceFight(state, 1500, rng);
       advanceFight(state, 500, rng);
       expect(state.attack.remainingMs).toBe(3100);
 
-      // First valid word blocks attack, deals length damage, and keeps countdown running
       expect(submitWord(state, 'quill', enableWordSet)).toEqual({
         accepted: true,
         reason: null,
@@ -247,12 +237,10 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.attack.totalMs).toBe(3600);
       expect(state.rejection).toBeNull();
 
-      // Advance further while blocked line is still running
       advanceFight(state, 1000, rng);
       expect(state.attack.remainingMs).toBe(2100);
       expect(state.attack.blocked).toBe(true);
 
-      // Additional valid words deal more damage before the line completes
       expect(submitWord(state, 'blot', enableWordSet)).toEqual({
         accepted: true,
         reason: null,
@@ -268,7 +256,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.attack.remainingMs).toBe(2100);
       expect(state.attack.blocked).toBe(true);
 
-      // Completing the blocked line deals 0 player damage and enters the 1500 ms pause
       advanceFight(state, 2100, rng);
       expect(state.hp).toBe(100);
       expect(state.phase).toBe('fight');
@@ -282,7 +269,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
         remainingMs: 0,
       });
 
-      // Next attack begins unblocked after the 1500 ms pause
       advanceFight(state, 1500, rng);
       expect(state.pauseMs).toBe(0);
       expect(state.attack.blocked).toBe(false);
@@ -318,7 +304,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
         expect(state.attack.remainingMs).toBe(3600);
       }
 
-      // A valid word clears state.rejection and blocks attack 1
       expect(submitWord(state, 'cat', enableWordSet)).toEqual({
         accepted: true,
         reason: null,
@@ -329,13 +314,11 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.monster.hp).toBe(57);
       expect(state.attack.blocked).toBe(true);
 
-      // Finish blocked attack 1 and its 1500 ms pause to start unblocked attack 2
       advanceFight(state, 3600, rng);
       advanceFight(state, 1500, rng);
       expect(state.attack.blocked).toBe(false);
       expect(state.attack.remainingMs).toBe(3600);
 
-      // Repeating a previously used word on an unblocked attack does not block it
       expect(submitWord(state, 'cat', enableWordSet)).toEqual({
         accepted: false,
         reason: 'repeated',
@@ -346,7 +329,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.monster.hp).toBe(57);
       expect(state.attack.blocked).toBe(false);
 
-      // Letting attack 2 finish deals full unblocked player damage
       advanceFight(state, 3600, rng);
       expect(state.hp).toBe(85);
     });
@@ -355,11 +337,10 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
   describe('win and loss outcomes', () => {
     it("sets phase to 'lost' when player HP reaches 0 after 7 unblocked attacks and ignores further calls", () => {
       const state = createFightState();
-      const rng = () => 0; // 30 chars * 120 ms = 3600 ms per attack
+      const rng = () => 0;
       const expectedHpAfterAttack = [85, 70, 55, 40, 25, 10, 0];
 
       for (let i = 0; i < expectedHpAfterAttack.length; i += 1) {
-        // 1500 ms pause before each attack
         advanceFight(state, 1500, rng);
         expect(state.pauseMs).toBe(0);
         expect(state.attack.remainingMs).toBe(3600);
@@ -370,14 +351,12 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
           expect(state.phase).toBe('fight');
           expect(state.pauseMs).toBe(1500);
         } else {
-          // Even with excess dtMs on the lethal attack, HP clamps at 0 and fight halts immediately
           advanceFight(state, 10000, rng);
           expect(state.hp).toBe(0);
           expect(state.phase).toBe('lost');
         }
       }
 
-      // Further advanceFight and submitWord calls do nothing
       advanceFight(state, 5000, rng);
       expect(state.hp).toBe(0);
       expect(state.phase).toBe('lost');
@@ -402,7 +381,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       advanceFight(state, 400, rng);
       expect(state.attack.remainingMs).toBe(3200);
 
-      // 13 + 13 + 13 + 12 = 51 damage, monster still alive at 9 HP
       const setupWords = ['counterattack', 'blacksmithing', 'thunderstorms', 'alphabetical'];
       for (const word of setupWords) {
         const result = submitWord(state, word, enableWordSet);
@@ -416,7 +394,6 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.phase).toBe('fight');
       expect(state.attack.remainingMs).toBe(3200);
 
-      // 17-letter finishing word overshoots 9 HP -> monster.hp clamps at 0 and phase becomes 'won' immediately
       expect(submitWord(state, 'misinterpretation', enableWordSet)).toEqual({
         accepted: true,
         reason: null,
@@ -427,14 +404,12 @@ describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
       expect(state.attack.remainingMs).toBe(3200);
       expect(state.hp).toBe(100);
 
-      // Subsequent advanceFight calls do not hurt the player or change phase
       advanceFight(state, 10000, rng);
       expect(state.hp).toBe(100);
       expect(state.monster.hp).toBe(0);
       expect(state.phase).toBe('won');
       expect(state.attack.remainingMs).toBe(3200);
 
-      // Subsequent submitWord calls are ignored as inactive
       const usedCount = state.used.size;
       expect(submitWord(state, 'cat', enableWordSet)).toEqual({
         accepted: false,

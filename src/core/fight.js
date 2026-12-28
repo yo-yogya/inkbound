@@ -10,14 +10,6 @@ import {
   repairMostWornKey,
 } from './keys.js';
 
-/**
- * Create an attack state object.
- *
- * @param {number} [length=0] Character length of the attack line.
- * @param {number} [totalMs=0] Total countdown duration in milliseconds.
- * @param {string} [text=''] Attack line text when using attack lines.
- * @returns {{ text: string, shown: number, blocked: boolean, length: number, totalMs: number, remainingMs: number }}
- */
 export function createAttackState(length = 0, totalMs = 0, text = '') {
   return {
     text,
@@ -29,13 +21,6 @@ export function createAttackState(length = 0, totalMs = 0, text = '') {
   };
 }
 
-/**
- * Reset per-fight fields (HP, attack, pause, combo, used words, input, rejection)
- * while preserving run-level fields such as `keys`, `monster`, and monster indices.
- *
- * @param {object} state Fight or run state object to update in place.
- * @returns {object} Updated state object.
- */
 export function resetFightRound(state) {
   state.hp = CONFIG.fight.playerMaxHp;
   state.attack = createAttackState();
@@ -49,14 +34,6 @@ export function resetFightRound(state) {
   return state;
 }
 
-/**
- * Start the next monster attack countdown on the given fight state.
- * Uses a monster-specific line from `ATTACK_LINES` when `state.useAttackLines` is true,
- * or a plain character-length countdown otherwise.
- *
- * @param {object} state Fight state to update.
- * @param {() => number} [randomFn=Math.random] Random number generator returning a value in [0, 1).
- */
 export function startNextAttack(state, randomFn = Math.random) {
   if (state.useAttackLines) {
     const text = pickAttackLine(state.monsterIndex, randomFn);
@@ -71,13 +48,6 @@ export function startNextAttack(state, randomFn = Math.random) {
   state.attack = createAttackState(length, totalMs);
 }
 
-/**
- * Pick an integer attack line length between `CONFIG.fight.attackLineMinLength`
- * and `CONFIG.fight.attackLineMaxLength` inclusive.
- *
- * @param {() => number} [randomFn=Math.random] Random generator function.
- * @returns {number} Integer length clamped within configured bounds.
- */
 export function pickAttackLength(randomFn = Math.random) {
   const min = CONFIG.fight.attackLineMinLength;
   const max = CONFIG.fight.attackLineMaxLength;
@@ -87,19 +57,6 @@ export function pickAttackLength(randomFn = Math.random) {
   return Math.min(max, Math.max(min, length));
 }
 
-/**
- * Create the initial fight state for a monster encounter.
- * Defaults remain backward-compatible with single-monster Phase 1 fights
- * (`monsterIndex: 0`, `totalMonsters: 1`, `useAttackLines: false`).
- *
- * @param {object} [options={}] Optional fight configuration overrides.
- * @param {number} [options.monsterIndex=0] Zero-based index into `CONFIG.monsters`.
- * @param {number} [options.totalMonsters=1] Total monsters in the encounter or run.
- * @param {boolean} [options.useAttackLines=false] Whether attacks reveal placeholder line text.
- * @param {Record<string, object>} [options.keys=createKeys()] Key state map for the run.
- * @param {object | null} [options.monster=null] Optional pre-built monster state override.
- * @returns {object} Initial fight state object.
- */
 export function createFightState(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const {
@@ -124,14 +81,6 @@ export function createFightState(options = {}) {
   return resetFightRound(state);
 }
 
-/**
- * Compute the combo damage multiplier for a given chain length.
- * Returns `CONFIG.combo.baseMultiplier` for `chain <= 0`, otherwise steps up by
- * `CONFIG.combo.stepBonus` per chain step above 1, capped at `CONFIG.combo.maxMultiplier`.
- *
- * @param {number} chain Current combo chain length.
- * @returns {number} Combo multiplier.
- */
 export function getComboMultiplier(chain) {
   if (typeof chain !== 'number' || !Number.isFinite(chain) || chain <= 0) {
     return CONFIG.combo.baseMultiplier;
@@ -143,14 +92,6 @@ export function getComboMultiplier(chain) {
   );
 }
 
-/**
- * Advance fight pause and attack countdowns by `dtMs` milliseconds.
- *
- * @param {object} state Fight state to mutate and return.
- * @param {number} dtMs Elapsed time in milliseconds.
- * @param {() => number} [randomFn=Math.random] Random generator for attack line lengths.
- * @returns {object} Updated fight state.
- */
 export function advanceFight(state, dtMs, randomFn = Math.random) {
   if (!state || state.phase !== 'fight' || typeof dtMs !== 'number' || !Number.isFinite(dtMs) || dtMs <= 0) {
     return state;
@@ -210,14 +151,6 @@ export function advanceFight(state, dtMs, randomFn = Math.random) {
   return state;
 }
 
-/**
- * Submit a word against the active monster in the current fight.
- *
- * @param {object} state Current fight state.
- * @param {string} word Candidate word to validate and apply.
- * @param {Set<string>} wordSet Dictionary of valid words.
- * @returns {{ accepted: boolean, reason: string | null, damage: number }} Submission outcome.
- */
 export function submitWord(state, word, wordSet) {
   if (!state || state.phase !== 'fight') {
     return { accepted: false, reason: 'inactive', damage: 0 };

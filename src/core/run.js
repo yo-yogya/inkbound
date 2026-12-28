@@ -4,12 +4,6 @@ import { createKeys } from './keys.js';
 import { createFightState, resetFightRound } from './fight.js';
 import { MONSTER_FLAVOUR, TUTORIAL_TEXT } from './placeholders.js';
 
-/**
- * Create the initial full-run game state starting on the `'menu'` phase
- * for a 3-monster run with attack line rendering enabled.
- *
- * @returns {object} Initial run state object.
- */
 export function createRunState() {
   const state = createFightState({
     monsterIndex: 0,
@@ -20,16 +14,6 @@ export function createRunState() {
   return state;
 }
 
-/**
- * Advance non-fight run phases:
- * - `'menu'` -> `'intro'`
- * - `'intro'` -> `'fight'` (resetting fight-scoped fields while preserving keys and monster)
- * - `'won'` or `'lost'` -> `'intro'` (resetting full run back to Monster 1)
- * Other phases (such as `'fight'`) are left unchanged.
- *
- * @param {object} state Run state object to update and return.
- * @returns {object} Updated run state object.
- */
 export function advancePhase(state) {
   if (!state || typeof state !== 'object') {
     return state;
@@ -59,12 +43,6 @@ export function advancePhase(state) {
   return state;
 }
 
-/**
- * Build the view data needed to display the current monster's `'intro'` screen.
- *
- * @param {object} state Current run state object.
- * @returns {{ monster: object | null, monsterIndex: number, totalMonsters: number, flavour: string, tutorial: string[], isAdapted: boolean }}
- */
 export function getIntroData(state) {
   if (!state || typeof state !== 'object') {
     return {

@@ -174,7 +174,6 @@ describe('Monster sprites (public/sprites and src/ui/sprites.js)', () => {
         './sprites/skeleton.png',
       ]);
 
-      // Nothing is ready before onload fires
       expect(bank.isLoaded('slime')).toBe(false);
       expect(bank.isLoaded('ghost')).toBe(false);
       expect(bank.isLoaded('skeleton')).toBe(false);
@@ -363,7 +362,6 @@ describe('Monster sprites (public/sprites and src/ui/sprites.js)', () => {
         expect(fillRectCalls[0]).toMatchObject({ x: 12, y: 24, width: 56, height: 56 });
         expect(fillRectCalls.length).toBeGreaterThan(2);
 
-        // Silhouette rects sit within the padded inner portrait bounds (18..62 x 30..74)
         for (const rect of fillRectCalls.slice(1)) {
           expect(rect.x).toBeGreaterThanOrEqual(18);
           expect(rect.y).toBeGreaterThanOrEqual(30);

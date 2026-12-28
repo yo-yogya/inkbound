@@ -125,7 +125,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       handleKeyInput(state, 'Backspace', enableWordSet);
       expect(state.input).toBe('');
 
-      // Safe on empty input and still clears any lingering rejection
       state.rejection = 'short';
       expect(handleKeyInput(state, 'Backspace', enableWordSet)).toEqual({
         handled: true,
@@ -232,7 +231,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       }
       expect(handleKeyInput(state, 'Enter', enableWordSet).result.accepted).toBe(true);
 
-      // Advance past the first attack and pause to start a fresh unblocked attack
       advanceFight(state, state.attack.remainingMs + CONFIG.fight.attackPauseMs, () => 0);
       expect(state.pauseMs).toBe(0);
       expect(state.attack.blocked).toBe(false);
@@ -295,7 +293,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       expect(state.used.size).toBe(0);
       expect(state.attack.blocked).toBe(false);
 
-      // Finishing the pause lets Enter submit the buffered word immediately
       advanceFight(state, CONFIG.fight.attackPauseMs, () => 0);
       const afterPause = handleKeyInput(state, 'Enter', enableWordSet);
       expect(afterPause).toEqual({
@@ -311,7 +308,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
     it('allows typing and Backspace during the 1.5 s pause between attacks while Enter does nothing', () => {
       const state = createActiveFightState();
 
-      // Finish the first attack to enter the 1.5 s pause between attacks
       advanceFight(state, state.attack.remainingMs, () => 0);
       expect(state.pauseMs).toBe(CONFIG.fight.attackPauseMs);
 
@@ -440,7 +436,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       const state = createFightState();
       const rng = () => 0;
 
-      // 7 unblocked attacks of 15 damage drop HP from 100 to 0
       for (let i = 0; i < 7; i += 1) {
         advanceFight(state, CONFIG.fight.attackPauseMs + 3600, rng);
       }
@@ -505,12 +500,11 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
 
     it('calls preventDefault on fight input keys (even during pause) and fires onChange only when handled', () => {
       const target = new EventTarget();
-      const state = createFightState(); // starts in 1.5 s pause
+      const state = createFightState();
       const onChange = vi.fn();
 
       const detach = attachKeyboard(target, state, enableWordSet, onChange);
 
-      // Typing during pause: handled -> preventDefault + onChange
       const letterEvent = createKeyDownEvent('C', { shiftKey: true });
       target.dispatchEvent(letterEvent);
       expect(letterEvent.preventDefault).toHaveBeenCalledTimes(1);
@@ -522,7 +516,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
         state
       );
 
-      // Backspace during pause: handled -> preventDefault + onChange
       const bsEvent = createKeyDownEvent('Backspace');
       target.dispatchEvent(bsEvent);
       expect(bsEvent.preventDefault).toHaveBeenCalledTimes(1);
@@ -534,7 +527,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
         state
       );
 
-      // Enter during pause: preventDefault IS called, onChange is NOT called
       target.dispatchEvent(createKeyDownEvent('c'));
       target.dispatchEvent(createKeyDownEvent('a'));
       target.dispatchEvent(createKeyDownEvent('t'));
@@ -547,7 +539,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       expect(state.input).toBe('cat');
       expect(onChange).toHaveBeenCalledTimes(5);
 
-      // Advance out of pause and submit with Enter: preventDefault + onChange
       advanceFight(state, CONFIG.fight.attackPauseMs, () => 0);
       const activeEnter = createKeyDownEvent('Enter');
       target.dispatchEvent(activeEnter);
@@ -565,7 +556,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
         state
       );
 
-      // Rejected Enter when unpaused still sets handled=true -> preventDefault + onChange
       target.dispatchEvent(createKeyDownEvent('x'));
       const shortEnter = createKeyDownEvent('Enter');
       target.dispatchEvent(shortEnter);
@@ -618,7 +608,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
 
       const detach = attachKeyboard(target, state, enableWordSet, onChange);
 
-      // Ignored keys across all non-fight phases
       for (const phase of ['menu', 'intro', 'won', 'lost']) {
         state.phase = phase;
         const ignoredInNonFight = [
@@ -642,7 +631,6 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       }
       expect(onChange).not.toHaveBeenCalled();
 
-      // Unmodified Enter advances each non-fight phase
       const transitions = [
         { from: 'menu', to: 'intro' },
         { from: 'intro', to: 'fight' },
@@ -703,11 +691,9 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       expect(customPrevent).toHaveBeenCalledTimes(3);
       expect(currentState.input).toBe('ask');
 
-      // 'ask' is not in initial wordSet -> unknown
       customTarget.dispatch({ key: 'Enter', preventDefault: customPrevent });
       expect(currentState.rejection).toBe('unknown');
 
-      // Swap getters dynamically to a new state and new wordSet
       currentWords = new Set(['ask']);
       currentState = createActiveFightState();
       currentState.input = 'ask';

@@ -9,12 +9,6 @@ import { createSpriteBank } from './sprites.js';
 
 const ADVANCEABLE_PHASES = new Set(['menu', 'intro', 'won', 'lost']);
 
-/**
- * Resolve default `requestAnimationFrame` / `cancelAnimationFrame` bound to `window` or `globalThis`.
- *
- * @param {'requestAnimationFrame' | 'cancelAnimationFrame'} name Global method name.
- * @returns {Function | null} Bound function or null if unavailable.
- */
 function resolveDefaultFrameFn(name) {
   if (typeof window !== 'undefined' && typeof window[name] === 'function') {
     return window[name].bind(window);
@@ -25,13 +19,6 @@ function resolveDefaultFrameFn(name) {
   return null;
 }
 
-/**
- * Capture a lightweight snapshot of `{ hp, phase, keys }` wear/cracked/broken status
- * for detecting state transitions that trigger audio feedback.
- *
- * @param {object | null | undefined} state Current game state.
- * @returns {{ hp: number, phase: string | null, keys: Record<string, { wear: number, cracked: boolean, broken: boolean }> } | null}
- */
 function captureSnapshot(state) {
   if (!state || typeof state !== 'object') {
     return null;
@@ -55,14 +42,6 @@ function captureSnapshot(state) {
   };
 }
 
-/**
- * Trigger procedural sound effects based on input outcomes and before/after state diffs.
- *
- * @param {object | null | undefined} sound Sound controller instance.
- * @param {ReturnType<typeof captureSnapshot>} before Snapshot captured before the transition.
- * @param {object | null | undefined} after Mutated state after the transition.
- * @param {{ action?: string, result?: { accepted?: boolean } | null } | null} [outcome=null] Keyboard outcome if triggered by keydown.
- */
 function emitTransitionSounds(sound, before, after, outcome = null) {
   if (!sound || !after) {
     return;
@@ -129,24 +108,6 @@ function emitTransitionSounds(sound, before, after, outcome = null) {
   }
 }
 
-/**
- * Start the Inkbound canvas game loop across all 5 run phases (`menu`, `intro`, `fight`, `won`, `lost`):
- * loads the dictionary, creates the 3-monster run state, attaches keyboard and click listeners,
- * drives `advanceFight` via `requestAnimationFrame` while in `'fight'`, and fires Web Audio cues.
- *
- * @param {HTMLCanvasElement} canvas Target canvas element providing a `'2d'` context.
- * @param {object} [options={}] Injectable dependencies for testing and custom environments.
- * @param {typeof globalThis.fetch} [options.fetchFn=globalThis.fetch] Fetch implementation for loading words.
- * @param {string} [options.wordsUrl='./words.txt'] URL of the word list asset.
- * @param {EventTarget | null} [options.target] Keyboard event target; defaults to `window` when defined.
- * @param {() => number} [options.randomFn=Math.random] RNG function passed to `advanceFight`.
- * @param {(cb: FrameRequestCallback) => number} [options.requestFrame] Frame scheduler; defaults to `window.requestAnimationFrame`.
- * @param {(id: number) => void} [options.cancelFrame] Frame canceller; defaults to `window.cancelAnimationFrame`.
- * @param {() => number} [options.nowFn] High-resolution clock; defaults to `() => performance.now()`.
- * @param {object | null} [options.sound] Optional sound controller; defaults to `createSoundController()`.
- * @param {object | null} [options.sprites] Optional monster sprite bank; defaults to `createSpriteBank({ onLoad: draw })`.
- * @returns {{ stop: () => void, getState: () => object | null, ready: Promise<void> }} Game controller handle.
- */
 export function startGame(canvas, options = {}) {
   const ctx = canvas?.getContext?.('2d');
   if (!canvas || !ctx) {
@@ -175,9 +136,6 @@ export function startGame(canvas, options = {}) {
   let pendingKeySnapshot = null;
   let spriteBank = null;
 
-  /**
-   * Draw the active game state onto the canvas.
-   */
   function draw() {
     if (!stopped && state) {
       renderFight(ctx, state, canvas.width, canvas.height, spriteBank);
@@ -187,9 +145,6 @@ export function startGame(canvas, options = {}) {
   spriteBank =
     opts.sprites !== undefined ? opts.sprites : createSpriteBank({ onLoad: draw });
 
-  /**
-   * Cancel any pending animation frame without detaching input listeners.
-   */
   function cancelLoop() {
     if (frameId !== null && typeof cancelFrame === 'function') {
       const id = frameId;
@@ -198,9 +153,6 @@ export function startGame(canvas, options = {}) {
     }
   }
 
-  /**
-   * Schedule the next animation frame if the fight is active and not stopped.
-   */
   function scheduleNextFrame() {
     if (stopped || !state || state.phase !== 'fight' || typeof requestFrame !== 'function') {
       return;
@@ -208,9 +160,6 @@ export function startGame(canvas, options = {}) {
     frameId = requestFrame(tick);
   }
 
-  /**
-   * Start or restart the `requestAnimationFrame` fight loop when entering `'fight'`.
-   */
   function startLoop() {
     if (stopped || !state || state.phase !== 'fight' || frameId !== null) {
       return;
@@ -219,9 +168,6 @@ export function startGame(canvas, options = {}) {
     scheduleNextFrame();
   }
 
-  /**
-   * Detach active input listeners and cancel any scheduled animation frame.
-   */
   function cleanup() {
     cancelLoop();
 
@@ -240,9 +186,6 @@ export function startGame(canvas, options = {}) {
     spriteBank?.dispose?.();
   }
 
-  /**
-   * Advance the fight simulation by elapsed wall time, emit sounds, and re-render.
-   */
   function tick() {
     frameId = null;
 
@@ -267,11 +210,6 @@ export function startGame(canvas, options = {}) {
     scheduleNextFrame();
   }
 
-  /**
-   * Provide current state to keyboard handling while capturing a pre-mutation snapshot.
-   *
-   * @returns {object | null} Current state or null when stopped.
-   */
   function getKeyboardState() {
     if (stopped) {
       pendingKeySnapshot = null;
@@ -281,12 +219,6 @@ export function startGame(canvas, options = {}) {
     return state;
   }
 
-  /**
-   * React to handled keyboard input: unlock audio, play sounds, re-render, and sync RAF loop.
-   *
-   * @param {{ handled: boolean, action: string, result: object | null }} outcome Key handling outcome.
-   * @param {object} currentState Mutated game state.
-   */
   function onKeyboardChange(outcome, currentState) {
     if (stopped || !currentState) {
       return;
@@ -306,9 +238,6 @@ export function startGame(canvas, options = {}) {
     }
   }
 
-  /**
-   * Advance non-fight phases (`menu`, `intro`, `won`, `lost`) when the player clicks the canvas.
-   */
   function onCanvasClick() {
     if (stopped || !state) {
       return;
@@ -331,9 +260,6 @@ export function startGame(canvas, options = {}) {
     }
   }
 
-  /**
-   * Stop the game loop and release keyboard/click listeners and frame handles.
-   */
   function stop() {
     if (stopped) {
       return;

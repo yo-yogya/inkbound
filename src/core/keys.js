@@ -3,21 +3,10 @@ import { CONFIG } from '../config.js';
 const FIRST_LETTER_CODE = 'a'.charCodeAt(0);
 const LAST_LETTER_CODE = 'z'.charCodeAt(0);
 
-/**
- * Check whether a lowercase letter is configured as a vowel for key durability.
- *
- * @param {string} letter Single lowercase letter.
- * @returns {boolean} True if the letter is in `CONFIG.wear.vowels`.
- */
 export function isVowel(letter) {
   return CONFIG.wear.vowels.includes(letter);
 }
 
-/**
- * Create the initial `'a'`..`'z'` key state map for a run.
- *
- * @returns {Record<string, { letter: string, wear: number, durability: number, uses: number, totalMs: number, samples: number }>}
- */
 export function createKeys() {
   const keys = {};
 
@@ -38,32 +27,14 @@ export function createKeys() {
   return keys;
 }
 
-/**
- * Determine whether a key has reached its broken wear threshold.
- *
- * @param {{ wear: number, durability: number } | null | undefined} key Key state entry.
- * @returns {boolean} True when the key is broken.
- */
 export function isBroken(key) {
   return Boolean(key && key.wear >= key.durability * CONFIG.wear.brokenRatio);
 }
 
-/**
- * Determine whether a key has reached its cracked wear threshold.
- *
- * @param {{ wear: number, durability: number } | null | undefined} key Key state entry.
- * @returns {boolean} True when the key is cracked.
- */
 export function isCracked(key) {
   return Boolean(key && key.wear / key.durability >= CONFIG.wear.crackedRatio);
 }
 
-/**
- * Count total broken keys and broken vowel keys in a key map.
- *
- * @param {Record<string, { letter?: string, wear: number, durability: number }>} keys Key state map.
- * @returns {{ total: number, vowels: number }} Counts of broken keys.
- */
 export function countBroken(keys) {
   let total = 0;
   let vowels = 0;
@@ -85,15 +56,6 @@ export function countBroken(keys) {
   return { total, vowels };
 }
 
-/**
- * Apply wear left-to-right across `letters`, respecting max broken key and vowel limits.
- * Skips keys that are already broken and stops capped keys at `durability - CONFIG.wear.limitOffset`.
- *
- * @param {Record<string, { letter: string, wear: number, durability: number }>} keys Key state map.
- * @param {Iterable<string>} letters Letters to wear in order (repeats included).
- * @param {number} [amount=CONFIG.wear.wearPerLetter] Wear steps to apply per letter.
- * @returns {{ newlyBroken: string[], newlyCracked: string[] }} Threshold crossings during this call.
- */
 export function addWear(keys, letters, amount = CONFIG.wear.wearPerLetter) {
   const newlyBroken = [];
   const newlyCracked = [];
@@ -151,12 +113,6 @@ export function addWear(keys, letters, amount = CONFIG.wear.wearPerLetter) {
   return { newlyBroken, newlyCracked };
 }
 
-/**
- * Increment accepted word usage counts for each character in `word` (repeats included).
- *
- * @param {Record<string, { uses: number }>} keys Key state map.
- * @param {string} word Accepted lowercase word.
- */
 export function recordAcceptedWordUses(keys, word) {
   if (!keys || typeof keys !== 'object' || typeof word !== 'string') {
     return;
@@ -169,16 +125,6 @@ export function recordAcceptedWordUses(keys, word) {
   }
 }
 
-/**
- * Record inter-keypress timing for a working letter key using an explicit timestamp.
- * Ignores gaps outside `[0, CONFIG.adapt.gapIgnoreMs]` while still updating `state.lastKeyTimeMs`.
- *
- * @param {Record<string, { wear: number, durability: number, totalMs: number, samples: number }>} keys Key state map.
- * @param {{ lastKeyTimeMs: number | null }} state Fight state holding `lastKeyTimeMs`.
- * @param {string} letter Lowercase letter pressed.
- * @param {number} nowMs Current timestamp in milliseconds.
- * @returns {boolean} True when timing state was updated; false if ignored or broken.
- */
 export function recordKeyTiming(keys, state, letter, nowMs) {
   if (
     !state ||
@@ -202,13 +148,6 @@ export function recordKeyTiming(keys, state, letter, nowMs) {
   return true;
 }
 
-/**
- * Repair (reset wear to 0) on the worn key with the highest `wear / durability` ratio,
- * including broken keys. Breaks ties by highest `uses`, then alphabetically.
- *
- * @param {Record<string, { letter: string, wear: number, durability: number, uses: number }>} keys Key state map.
- * @returns {string | null} Repaired letter, or `null` if no key has `wear > 0`.
- */
 export function repairMostWornKey(keys) {
   if (!keys || typeof keys !== 'object') {
     return null;

@@ -25,23 +25,10 @@ const INCOMING_COLOR = '#ff6b6b';
 const CRACKED_COLOR = '#f59e0b';
 const KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 
-/**
- * Resolve a canvas dimension to a positive finite number or fallback.
- *
- * @param {number} value Candidate width or height.
- * @param {number} fallback Default value if candidate is invalid.
- * @returns {number} Positive finite dimension.
- */
 function resolveDimension(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-/**
- * Clamp a ratio to the unit interval `[0, 1]`.
- *
- * @param {number} value Raw ratio value.
- * @returns {number} Clamped ratio in `[0, 1]`.
- */
 function clampUnit(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return 0;
@@ -49,14 +36,6 @@ function clampUnit(value) {
   return Math.min(1, Math.max(0, value));
 }
 
-/**
- * Estimate or measure text width safely for both real and minimal mock 2D contexts.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {string} text Text string to measure.
- * @param {number} fontSizePx Nominal monospace font size in pixels.
- * @returns {number} Measured or estimated width in pixels.
- */
 function measureTextWidth(ctx, text, fontSizePx) {
   if (!text) {
     return 0;
@@ -70,31 +49,12 @@ function measureTextWidth(ctx, text, fontSizePx) {
   return text.length * fontSizePx * 0.6;
 }
 
-/**
- * Clear the canvas and paint the dark background.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {number} width Canvas width in pixels.
- * @param {number} height Canvas height in pixels.
- */
 function clearBackground(ctx, width, height) {
   ctx.clearRect?.(0, 0, width, height);
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, width, height);
 }
 
-/**
- * Draw a filled and bordered panel rectangle.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {number} x Left coordinate.
- * @param {number} y Top coordinate.
- * @param {number} width Panel width.
- * @param {number} height Panel height.
- * @param {string} [fillColor=PANEL_COLOR] Background fill color.
- * @param {string} [borderColor=BORDER_COLOR] Border stroke color.
- * @param {number} [lineWidth=1] Border line width.
- */
 function drawPanel(
   ctx,
   x,
@@ -112,17 +72,6 @@ function drawPanel(
   ctx.strokeRect?.(x, y, width, height);
 }
 
-/**
- * Draw a straight line segment when path methods exist on the rendering context.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {number} x1 Start X coordinate.
- * @param {number} y1 Start Y coordinate.
- * @param {number} x2 End X coordinate.
- * @param {number} y2 End Y coordinate.
- * @param {string} color Stroke color.
- * @param {number} [lineWidth=2] Stroke thickness.
- */
 function drawLine(ctx, x1, y1, x2, y2, color, lineWidth = 2) {
   if (
     typeof ctx.beginPath !== 'function' ||
@@ -140,17 +89,6 @@ function drawLine(ctx, x1, y1, x2, y2, color, lineWidth = 2) {
   ctx.stroke();
 }
 
-/**
- * Draw a horizontal progress bar with a background track and border.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {number} x Left coordinate in pixels.
- * @param {number} y Top coordinate in pixels.
- * @param {number} width Bar width in pixels.
- * @param {number} height Bar height in pixels.
- * @param {number} ratio Fill ratio in `[0, 1]`.
- * @param {string} fillColor CSS color string for the filled portion.
- */
 function drawBar(ctx, x, y, width, height, ratio, fillColor) {
   const clamped = clampUnit(ratio);
   ctx.fillStyle = TRACK_COLOR;
@@ -167,12 +105,6 @@ function drawBar(ctx, x, y, width, height, ratio, fillColor) {
   ctx.strokeRect?.(x, y, width, height);
 }
 
-/**
- * Format the broken-keys summary footer string.
- *
- * @param {Record<string, object> | null | undefined} keys Key state map.
- * @returns {{ text: string, total: number, vowels: number }} Summary label and counts.
- */
 function formatBrokenSummary(keys) {
   const { total, vowels } = countBroken(keys);
   return {
@@ -182,14 +114,6 @@ function formatBrokenSummary(keys) {
   };
 }
 
-/**
- * Render the title/menu screen.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {number} width Canvas width in pixels.
- * @param {number} height Canvas height in pixels.
- * @param {object | null} [spriteBank=null] Optional monster sprite bank.
- */
 function drawMenuScreen(ctx, width, height, spriteBank = null) {
   const centerX = width / 2;
   const pad = Math.round(width * 0.09);
@@ -251,15 +175,6 @@ function drawMenuScreen(ctx, width, height, spriteBank = null) {
   ctx.fillText('Press Enter or Click to Begin', centerX, Math.round(height * 0.83));
 }
 
-/**
- * Render the pre-fight monster intro screen (tutorial for Monster 1, adapted traits for 2 & 3).
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {object} state Current run state.
- * @param {number} width Canvas width in pixels.
- * @param {number} height Canvas height in pixels.
- * @param {object | null} [spriteBank=null] Optional monster sprite bank.
- */
 function drawIntroScreen(ctx, state, width, height, spriteBank = null) {
   const intro = getIntroData(state);
   const monster = intro.monster ?? state.monster ?? CONFIG.monsters[0];
@@ -371,16 +286,6 @@ function drawIntroScreen(ctx, state, width, height, spriteBank = null) {
   ctx.fillText('Press Enter or Click to Fight', centerX, Math.round(height * 0.89));
 }
 
-/**
- * Render the victory or defeat end-of-run summary screen.
- * Intentionally omits live input and word rejection UI.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {object} state Final won or lost state.
- * @param {number} width Canvas width in pixels.
- * @param {number} height Canvas height in pixels.
- * @param {object | null} [spriteBank=null] Optional monster sprite bank.
- */
 function drawOutcomeScreen(ctx, state, width, height, spriteBank = null) {
   const pad = Math.round(width * 0.08);
   const contentWidth = width - pad * 2;
@@ -459,17 +364,6 @@ function drawOutcomeScreen(ctx, state, width, height, spriteBank = null) {
   ctx.fillText('Press Enter or Click to Play Again', centerX, Math.round(height * 0.85));
 }
 
-/**
- * Draw a compact labeled trait badge and return its rendered width.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {number} x Left coordinate.
- * @param {number} y Top coordinate.
- * @param {string} label Badge label text.
- * @param {string} fillColor Badge background color.
- * @param {string} accentColor Border and text color.
- * @returns {number} Rendered badge width in pixels.
- */
 function drawBadge(ctx, x, y, label, fillColor, accentColor) {
   const width = Math.max(108, Math.ceil(measureTextWidth(ctx, label, 13)) + 20);
   drawPanel(ctx, x, y, width, 22, fillColor, accentColor, 1);
@@ -481,15 +375,6 @@ function drawBadge(ctx, x, y, label, fillColor, accentColor) {
   return width;
 }
 
-/**
- * Draw the monster attack panel (pause notice or letter-by-letter attack line).
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {object} state Current fight state.
- * @param {number} pad Horizontal margin in pixels.
- * @param {number} contentWidth Inner panel width in pixels.
- * @param {number} width Canvas width in pixels.
- */
 function drawAttackPanel(ctx, state, pad, contentWidth, width) {
   const panelTop = 94;
   const panelHeight = 122;
@@ -571,17 +456,6 @@ function drawAttackPanel(ctx, state, pad, contentWidth, width) {
   }
 }
 
-/**
- * Draw a single typewriter keycap with wear fill bar, cracked fracture, or broken jam X.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {string} letter Lowercase letter `'a'`..`'z'`.
- * @param {object | undefined} key Key state entry from `state.keys`.
- * @param {number} x Keycap left coordinate.
- * @param {number} y Keycap top coordinate.
- * @param {number} keyW Keycap width.
- * @param {number} keyH Keycap height.
- */
 function drawKeycap(ctx, letter, key, x, y, keyW, keyH) {
   const broken = isBroken(key);
   const cracked = !broken && isCracked(key);
@@ -620,7 +494,6 @@ function drawKeycap(ctx, letter, key, x, y, keyW, keyH) {
   ctx.fillStyle = letterColor;
   ctx.fillText(letter.toUpperCase(), x + keyW / 2, y + 19);
 
-  // Wear fill bar along bottom of keycap
   drawBar(ctx, x + 6, y + keyH - 11, keyW - 12, 5, wearRatio, barColor);
 
   if (cracked) {
@@ -632,14 +505,6 @@ function drawKeycap(ctx, letter, key, x, y, keyW, keyH) {
   }
 }
 
-/**
- * Draw the 3-row QWERTY keyboard wear monitor and broken-keys summary footer.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {Record<string, object> | undefined} keys Key state map.
- * @param {number} width Canvas width in pixels.
- * @param {number} startY Top Y coordinate for Row 0.
- */
 function drawKeyboard(ctx, keys, width, startY) {
   const keyW = 58;
   const keyH = 48;
@@ -667,16 +532,6 @@ function drawKeyboard(ctx, keys, width, startY) {
   ctx.fillText(broken.text, width / 2, startY + 190);
 }
 
-/**
- * Render the active fight screen (monster header, attack line, player & combo row,
- * input box, and 3-row QWERTY wear display).
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {object} state Active fight state.
- * @param {number} width Canvas width in pixels.
- * @param {number} height Canvas height in pixels.
- * @param {object | null} [spriteBank=null] Optional monster sprite bank.
- */
 function drawFightScreen(ctx, state, width, height, spriteBank = null) {
   const pad = Math.round(width * 0.06);
   const contentWidth = width - pad * 2;
@@ -692,7 +547,6 @@ function drawFightScreen(ctx, state, width, height, spriteBank = null) {
   const monsterMaxHp = state.monster?.maxHp ?? monsterHp;
   const monsterRatio = monsterMaxHp > 0 ? monsterHp / monsterMaxHp : 0;
 
-  // Active monster adaptation badges and portrait border cues
   const armourLetter = state.monster?.armour ? String(state.monster.armour).toUpperCase() : null;
   const targets = Array.isArray(state.monster?.targets) ? state.monster.targets : [];
   const attackActive = !(state.pauseMs > 0) && (state.attack?.remainingMs ?? 0) > 0;
@@ -731,10 +585,8 @@ function drawFightScreen(ctx, state, width, height, spriteBank = null) {
     drawBadge(ctx, badgeX, 65, targetsText, '#2a1718', ERROR_COLOR);
   }
 
-  // Attack countdown / pause status
   drawAttackPanel(ctx, state, pad, contentWidth, width);
 
-  // Player HP and combo row
   const playerHp = state.hp ?? 0;
   const playerMaxHp = CONFIG.fight.playerMaxHp;
   const playerRatio = playerMaxHp > 0 ? playerHp / playerMaxHp : 0;
@@ -784,7 +636,6 @@ function drawFightScreen(ctx, state, width, height, spriteBank = null) {
   ctx.fillStyle = repairedNow ? BLOCKED_COLOR : TEXT_MUTED;
   ctx.fillText(repairText, width - pad, 266);
 
-  // Input box
   const inputBoxY = 294;
   const inputBoxH = 40;
   drawPanel(
@@ -811,19 +662,9 @@ function drawFightScreen(ctx, state, width, height, spriteBank = null) {
     ctx.fillText(`Rejected: ${state.rejection}`, pad, 350);
   }
 
-  // 3-row QWERTY wear monitor
   drawKeyboard(ctx, state.keys, width, Math.max(372, height - 228));
 }
 
-/**
- * Render a centered status or error message on the canvas.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {string} message Status or error text to display.
- * @param {number} [width=800] Canvas width in pixels.
- * @param {number} [height=600] Canvas height in pixels.
- * @param {boolean} [isError=false] When true, renders the message in error coral/red.
- */
 export function renderStatus(
   ctx,
   message,
@@ -847,15 +688,6 @@ export function renderStatus(
   ctx.fillText(String(message ?? ''), w / 2, h / 2);
 }
 
-/**
- * Render the current Inkbound screen across all 5 phases (`menu`, `intro`, `fight`, `won`, `lost`).
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {object | null | undefined} state Current game state.
- * @param {number} [width=800] Canvas width in pixels.
- * @param {number} [height=600] Canvas height in pixels.
- * @param {object | null} [spriteBank=null] Optional monster sprite bank.
- */
 export function renderFight(
   ctx,
   state,
@@ -895,7 +727,4 @@ export function renderFight(
   drawFightScreen(ctx, state, w, h, spriteBank);
 }
 
-/**
- * Alias for `renderFight` reflecting multi-phase run rendering.
- */
 export { renderFight as renderGame };

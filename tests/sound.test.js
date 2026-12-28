@@ -95,7 +95,6 @@ describe('Phase 2 sound controller (src/ui/sound.js)', () => {
         expect(() => sound[method]()).not.toThrow();
       }
 
-      // Marks unavailable after first failed creation rather than retrying repeatedly
       expect(throwingFactory).toHaveBeenCalledTimes(1);
     });
 
@@ -118,11 +117,9 @@ describe('Phase 2 sound controller (src/ui/sound.js)', () => {
 
       const sound = createSoundController(factory);
 
-      // Context is NOT created eagerly
       expect(factory).not.toHaveBeenCalled();
       expect(mockCtx.resume).not.toHaveBeenCalled();
 
-      // unlock() creates the context once and resumes it while suspended
       sound.unlock();
       expect(factory).toHaveBeenCalledTimes(1);
       expect(mockCtx.resume).toHaveBeenCalledTimes(1);
@@ -130,7 +127,6 @@ describe('Phase 2 sound controller (src/ui/sound.js)', () => {
       await Promise.resolve();
       expect(mockCtx.state).toBe('running');
 
-      // Subsequent unlock() reuses the context and skips resume() when already running
       sound.unlock();
       expect(factory).toHaveBeenCalledTimes(1);
       expect(mockCtx.resume).toHaveBeenCalledTimes(1);
@@ -186,7 +182,6 @@ describe('Phase 2 sound controller (src/ui/sound.js)', () => {
         totalNotes += expectedCount;
       }
 
-      // Context instantiated once lazily on first play call and resumed
       expect(factory).toHaveBeenCalledTimes(1);
       expect(mockCtx.resume).toHaveBeenCalledTimes(1);
 

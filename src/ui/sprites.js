@@ -3,12 +3,6 @@ const FRAME_BORDER_COLOR = '#333333';
 const DIMMED_ALPHA = 0.35;
 const GRID_SIZE = 12;
 
-/**
- * Relative sprite image paths keyed by lowercase monster name.
- * Served from `public/sprites/` for itch.io relative builds (`base: './'`).
- *
- * @type {{ slime: string, ghost: string, skeleton: string }}
- */
 export const MONSTER_SPRITE_PATHS = {
   slime: './sprites/slime.png',
   ghost: './sprites/ghost.png',
@@ -22,10 +16,6 @@ const GHOST_WISP_COLOR = '#a8a29e';
 const SKELETON_DEFAULT_COLOR = '#e7e2d8';
 const SKELETON_ACCENT_COLOR = '#a8a29e';
 
-/**
- * Compact 12x12 pixel-grid rectangles `[gx, gy, gw, gh, optionalColor]` used as
- * crisp canvas fallbacks when sprite PNGs are unavailable or still loading.
- */
 const FALLBACK_SILHOUETTES = {
   slime: {
     color: SLIME_DEFAULT_COLOR,
@@ -99,22 +89,10 @@ const UNKNOWN_SILHOUETTE = {
   ],
 };
 
-/**
- * Normalize a monster name or sprite key for case-insensitive lookup.
- *
- * @param {unknown} name Candidate monster name or sprite key.
- * @returns {string} Trimmed lowercase key.
- */
 function normalizeKey(name) {
   return String(name ?? '').trim().toLowerCase();
 }
 
-/**
- * Check whether an image entry finished loading cleanly and has valid dimensions.
- *
- * @param {{ img: object | null, ready: boolean, failed: boolean } | undefined} entry Tracked sprite entry.
- * @returns {boolean} True when the image is safe to pass to `ctx.drawImage`.
- */
 function isEntryReady(entry) {
   if (!entry || !entry.ready || entry.failed || !entry.img) {
     return false;
@@ -129,15 +107,6 @@ function isEntryReady(entry) {
   return true;
 }
 
-/**
- * Draw a 12x12 pixel-grid fallback silhouette inside `(innerX, innerY, innerSize, innerSize)`.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {string} monsterName Monster name used to select a silhouette.
- * @param {number} innerX Inner left coordinate in pixels.
- * @param {number} innerY Inner top coordinate in pixels.
- * @param {number} innerSize Inner square dimension in pixels.
- */
 function drawFallbackSilhouette(ctx, monsterName, innerX, innerY, innerSize) {
   const key = normalizeKey(monsterName);
   const spec = FALLBACK_SILHOUETTES[key] ?? UNKNOWN_SILHOUETTE;
@@ -152,17 +121,6 @@ function drawFallbackSilhouette(ctx, monsterName, innerX, innerY, innerSize) {
   }
 }
 
-/**
- * Create a sprite loader/lookup bank for monster portraits.
- * Safely degrades to `null` lookups when `Image` is unavailable (such as Node/Vitest)
- * or when an image fails to load.
- *
- * @param {object} [options={}] Sprite bank configuration.
- * @param {Record<string, string>} [options.paths=MONSTER_SPRITE_PATHS] Map of monster key to image URL.
- * @param {(() => HTMLImageElement) | null} [options.createImage] Factory creating an `Image`-compatible object.
- * @param {(key: string, img: object) => void} [options.onLoad] Callback fired when a sprite finishes loading cleanly.
- * @returns {{ getSprite: (name: string) => object | null, isLoaded: (name: string) => boolean, dispose: () => void }}
- */
 export function createSpriteBank(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const {
@@ -209,12 +167,6 @@ export function createSpriteBank(options = {}) {
     }
   }
 
-  /**
-   * Look up a loaded monster sprite image case-insensitively.
-   *
-   * @param {string} name Monster name or sprite key.
-   * @returns {object | null} Loaded image when ready and valid, otherwise `null`.
-   */
   function getSprite(name) {
     const key = normalizeKey(name);
     if (!key) {
@@ -224,19 +176,10 @@ export function createSpriteBank(options = {}) {
     return isEntryReady(entry) ? entry.img : null;
   }
 
-  /**
-   * Check whether a monster sprite has finished loading cleanly.
-   *
-   * @param {string} name Monster name or sprite key.
-   * @returns {boolean} True when `getSprite(name)` yields a ready image.
-   */
   function isLoaded(name) {
     return getSprite(name) !== null;
   }
 
-  /**
-   * Detach `onload` and `onerror` handlers from all created images.
-   */
   function dispose() {
     disposed = true;
     for (const entry of entries.values()) {
@@ -254,21 +197,6 @@ export function createSpriteBank(options = {}) {
   };
 }
 
-/**
- * Draw a framed monster portrait at `(x, y, size, size)`.
- * Uses crisp nearest-neighbor scaling when a loaded sprite image and `ctx.drawImage`
- * are available, and falls back to a pixel-style `ctx.fillRect` silhouette otherwise.
- *
- * @param {CanvasRenderingContext2D} ctx 2D canvas rendering context.
- * @param {{ getSprite?: (name: string) => object | null } | null | undefined} spriteBank Sprite bank handle.
- * @param {string} monsterName Monster name (`'Slime'`, `'Ghost'`, `'Skeleton'`).
- * @param {number} x Left coordinate in pixels.
- * @param {number} y Top coordinate in pixels.
- * @param {number} size Square portrait dimension in pixels.
- * @param {object} [options={}] Portrait styling options.
- * @param {string} [options.borderColor='#333333'] Frame border color.
- * @param {boolean} [options.dimmed=false] When true, renders the sprite/silhouette at 35% opacity.
- */
 export function drawMonsterSprite(ctx, spriteBank, monsterName, x, y, size, options = {}) {
   if (
     !ctx ||

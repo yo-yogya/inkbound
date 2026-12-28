@@ -1,36 +1,15 @@
-/**
- * Placeholder tutorial, monster flavour, and attack line copy for Inkbound.
- * Each attack line length is strictly between `CONFIG.fight.attackLineMinLength` (30)
- * and `CONFIG.fight.attackLineMaxLength` (50) characters inclusive.
- */
-
-/**
- * Short tutorial lines displayed during Monster 1's intro screen.
- *
- * @type {string[]}
- */
 export const TUTORIAL_TEXT = [
   'Type 3+ letter words before the attack line ends to block and strike.',
   'Chain last-to-first letters for combo damage; every 5th repairs a key.',
   'Cracked keys warn before jamming or breaking; foes adapt after Slime.',
 ];
 
-/**
- * Short flavour lines indexed by `CONFIG.monsters` position (0: Slime, 1: Ghost, 2: Skeleton).
- *
- * @type {string[]}
- */
 export const MONSTER_FLAVOUR = [
   'An ink-stained slime oozes across the keys onto your blank page.',
   'A pale ghost haunts the ink ribbon, studying every keystroke.',
   'A rattling skeleton clicks bone fingers to strike your slow keys.',
 ];
 
-/**
- * Attack line pools indexed by `CONFIG.monsters` position (0: Slime, 1: Ghost, 2: Skeleton).
- *
- * @type {string[][]}
- */
 export const ATTACK_LINES = [
   [
     'Thick slime oozes onto the trembling keys.',
@@ -64,14 +43,6 @@ export const ATTACK_LINES = [
   ],
 ];
 
-/**
- * Choose an attack line from `ATTACK_LINES[monsterIndex]`, falling back to index `0`
- * if `monsterIndex` is out of range, and clamping `randomFn()` safely into `[0, lines.length - 1]`.
- *
- * @param {number} [monsterIndex=0] Zero-based monster index.
- * @param {() => number} [randomFn=Math.random] Random generator returning a number in `[0, 1)`.
- * @returns {string} Selected attack line.
- */
 export function pickAttackLine(monsterIndex = 0, randomFn = Math.random) {
   const poolIndex =
     Number.isInteger(monsterIndex) && monsterIndex >= 0 && monsterIndex < ATTACK_LINES.length

@@ -1,7 +1,3 @@
-/**
- * Tunable game numbers for Inkbound.
- * Starting values match SPEC.md — update SPEC.md first, then mirror changes here.
- */
 export const CONFIG = {
   words: {
     minLength: 3,
