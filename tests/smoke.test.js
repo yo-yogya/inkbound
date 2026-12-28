@@ -8,7 +8,7 @@ import viteConfig from '../vite.config.js';
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('Project smoke checks', () => {
-  describe('CONFIG matches SPEC.md starting values', () => {
+  describe('CONFIG matches starting values', () => {
     it('defines word rules', () => {
       expect(CONFIG.words).toEqual({
         minLength: 3,

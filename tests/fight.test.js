@@ -19,7 +19,7 @@ const enableWordSet = parseWordList(readFileSync(WORDS_FILE_PATH, 'utf8'));
 
 describe('Phase 1 Task 3: fight state, countdowns, and win/loss', () => {
   describe('createFightState', () => {
-    it('initializes SPEC.md fields for Monster 1 (Slime) with initial 1.5 s pause', () => {
+    it('initializes fields for Monster 1 (Slime) with initial 1.5 s pause', () => {
       const state = createFightState();
 
       expect(state.phase).toBe('fight');
