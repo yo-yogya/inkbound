@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { adaptMonster } from '../adapt/adapt.js';
 import { validateWord } from './words.js';
+import { createJournal, recordStrike } from './journal.js';
 import { pickAttackLine } from './placeholders.js';
 import {
   createKeys,
@@ -22,6 +23,8 @@ export function createAttackState(length = 0, totalMs = 0, text = '') {
 }
 
 export function resetFightRound(state) {
+  state.fightMs = 0;
+  state.lineRotation = { seen: new Set(), previous: null };
   state.hp = CONFIG.fight.playerMaxHp;
   state.attack = createAttackState();
   state.pauseMs = CONFIG.fight.attackPauseMs;
@@ -36,7 +39,7 @@ export function resetFightRound(state) {
 
 export function startNextAttack(state, randomFn = Math.random) {
   if (state.useAttackLines) {
-    const text = pickAttackLine(state.monsterIndex, randomFn);
+    const text = pickAttackLine(state.monsterIndex, randomFn, state.lineRotation);
     const length = text.length;
     const totalMs = length * state.monster.charMs;
     state.attack = createAttackState(length, totalMs, text);
@@ -70,6 +73,7 @@ export function createFightState(options = {}) {
   const resolvedMonster = monster ?? adaptMonster(monsterConfig, monsterIndex, keys);
 
   const state = {
+    journal: createJournal(),
     phase: 'fight',
     keys,
     monster: resolvedMonster,
@@ -148,7 +152,18 @@ export function advanceFight(state, dtMs, randomFn = Math.random) {
     }
   }
 
+  state.fightMs += dtMs - remainingDt;
   return state;
+}
+
+export function predictStrike(state, word) {
+  const linked = state.lastLetter &&
+    (word[0] === state.lastLetter || isBroken(state.keys?.[state.lastLetter]));
+  const chain = linked ? (state.chain ?? 0) + 1 : 1;
+  const raw = Math.round(word.length * getComboMultiplier(chain));
+  const armoured = Boolean(state.monster?.armour && word.includes(state.monster.armour));
+  const damage = armoured ? Math.ceil(raw / CONFIG.adapt.armourDamageDivisor) : raw;
+  return { chain, damage, armoured };
 }
 
 export function submitWord(state, word, wordSet) {
@@ -173,30 +188,19 @@ export function submitWord(state, word, wordSet) {
     state.used = new Set([word]);
   }
 
-  if (state.lastLetter === null || state.lastLetter === undefined) {
-    state.chain = 1;
-  } else if (word[0] === state.lastLetter || isBroken(state.keys?.[state.lastLetter])) {
-    state.chain = (typeof state.chain === 'number' ? state.chain : 0) + 1;
-  } else {
-    state.chain = 1;
-  }
-
+  const strike = predictStrike(state, word);
+  const { damage } = strike;
+  state.chain = strike.chain;
   state.lastLetter = word[word.length - 1];
-
-  const multiplier = getComboMultiplier(state.chain);
-  let damage = Math.round(word.length * multiplier);
-  if (state.monster?.armour && word.includes(state.monster.armour)) {
-    damage = Math.ceil(damage / CONFIG.adapt.armourDamageDivisor);
-  }
 
   if (state.keys) {
     recordAcceptedWordUses(state.keys, word);
     addWear(state.keys, word);
   }
 
-  if (state.chain > 0 && state.chain % CONFIG.combo.repairEvery === 0 && state.keys) {
-    repairMostWornKey(state.keys);
-  }
+  const repaired = state.chain % CONFIG.combo.repairEvery === 0 && state.keys
+    ? repairMostWornKey(state.keys) : null;
+  recordStrike(state, word, strike, repaired);
 
   state.monster.hp = Math.max(0, state.monster.hp - damage);
   state.attack.blocked = true;

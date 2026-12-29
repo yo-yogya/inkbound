@@ -21,6 +21,60 @@ function createActiveFightState() {
   return state;
 }
 
+function createNonFightPhaseState(phase) {
+  const state = createRunState();
+  state.phase = phase;
+
+  if (phase === 'intro') {
+    state.monsterIndex = 1;
+    state.monster = {
+      name: CONFIG.monsters[1].name,
+      hp: CONFIG.monsters[1].hp,
+      charMs: CONFIG.monsters[1].charMs,
+      armour: 'e',
+      targets: ['z', 'q'],
+    };
+    state.keys.e.wear = 4;
+    state.keys.e.uses = 6;
+  } else if (phase === 'won') {
+    state.monsterIndex = 2;
+    state.monster = {
+      name: CONFIG.monsters[2].name,
+      hp: 0,
+      charMs: CONFIG.monsters[2].charMs,
+      armour: 'e',
+      targets: ['z', 'q'],
+    };
+    state.hp = 64;
+    state.keys.e.wear = 5;
+    state.keys.e.uses = 9;
+    state.used = new Set(['quill']);
+    state.chain = 3;
+    state.lastLetter = 'l';
+    state.input = 'keep';
+    state.rejection = 'unknown';
+  } else if (phase === 'lost') {
+    state.monsterIndex = 1;
+    state.monster = {
+      name: CONFIG.monsters[1].name,
+      hp: 45,
+      charMs: CONFIG.monsters[1].charMs,
+      armour: 'a',
+      targets: ['x', 'q'],
+    };
+    state.hp = 0;
+    state.keys.a.wear = 6;
+    state.keys.a.uses = 7;
+    state.used = new Set(['cat']);
+    state.chain = 2;
+    state.lastLetter = 't';
+    state.input = 'dog';
+    state.rejection = 'short';
+  }
+
+  return state;
+}
+
 function createKeyDownEvent(key, modifiers = {}) {
   const event = new Event('keydown', { cancelable: true });
   Object.defineProperties(event, {
@@ -29,6 +83,7 @@ function createKeyDownEvent(key, modifiers = {}) {
     metaKey: { value: Boolean(modifiers.metaKey), enumerable: true },
     altKey: { value: Boolean(modifiers.altKey), enumerable: true },
     shiftKey: { value: Boolean(modifiers.shiftKey), enumerable: true },
+    repeat: { value: Boolean(modifiers.repeat), enumerable: true },
   });
   vi.spyOn(event, 'preventDefault');
   return event;
@@ -480,6 +535,71 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
       expect(state.input).toBe('');
       expect(state.rejection).toBeNull();
     });
+
+    it.each(['menu', 'intro', 'won', 'lost'])(
+      "ignores repeated Enter ({ key: 'Enter', repeat: true }) in '%s' without changing state.phase or monster/run state",
+      (phase) => {
+        const state = createNonFightPhaseState(phase);
+        const snapshot = structuredClone(state);
+
+        const outcome = handleKeyInput(
+          state,
+          { key: 'Enter', repeat: true },
+          enableWordSet
+        );
+
+        expect(outcome).toEqual({
+          handled: false,
+          action: 'ignored',
+          result: null,
+        });
+        expect(state.phase).toBe(phase);
+        expect(state.monsterIndex).toBe(snapshot.monsterIndex);
+        expect(state.monster).toEqual(snapshot.monster);
+        expect(state).toEqual(snapshot);
+      }
+    );
+
+    it.each([
+      { from: 'menu', to: 'intro', expectedMonsterIndex: 0 },
+      { from: 'intro', to: 'fight', expectedMonsterIndex: 1 },
+      { from: 'won', to: 'intro', expectedMonsterIndex: 0 },
+      { from: 'lost', to: 'intro', expectedMonsterIndex: 0 },
+    ])(
+      "still advances '$from' -> '$to' when Enter has { key: 'Enter', repeat: false }",
+      ({ from, to, expectedMonsterIndex }) => {
+        const state = createNonFightPhaseState(from);
+
+        const outcome = handleKeyInput(
+          state,
+          { key: 'Enter', repeat: false },
+          enableWordSet
+        );
+
+        expect(outcome).toEqual({
+          handled: true,
+          action: 'phase',
+          result: null,
+        });
+        expect(state.phase).toBe(to);
+        expect(state.monsterIndex).toBe(expectedMonsterIndex);
+        expect(state.monster.name).toBe(CONFIG.monsters[expectedMonsterIndex].name);
+        expect(state.monster.hp).toBe(CONFIG.monsters[expectedMonsterIndex].hp);
+        expect(state.hp).toBe(CONFIG.fight.playerMaxHp);
+
+        if (from === 'intro') {
+          expect(state.pauseMs).toBe(CONFIG.fight.attackPauseMs);
+          expect(state.keys.e.wear).toBe(4);
+          expect(state.keys.e.uses).toBe(6);
+        } else if (from === 'won' || from === 'lost') {
+          expect(state.keys.a.wear).toBe(0);
+          expect(state.keys.e.wear).toBe(0);
+          expect(state.used.size).toBe(0);
+          expect(state.input).toBe('');
+          expect(state.rejection).toBeNull();
+        }
+      }
+    );
   });
 
   describe('attachKeyboard (src/ui/keyboard.js)', () => {
@@ -656,6 +776,46 @@ describe('Phase 1 Task 4: keyboard input and DOM listener wiring', () => {
 
       detach();
     });
+
+    it.each([
+      { from: 'menu', to: 'intro' },
+      { from: 'intro', to: 'fight' },
+      { from: 'won', to: 'intro' },
+      { from: 'lost', to: 'intro' },
+    ])(
+      "in non-fight phase '$from', repeated Enter calls preventDefault without changing state.phase or calling onChange, while repeat: false advances to '$to' and calls onChange",
+      ({ from, to }) => {
+        const target = new EventTarget();
+        const state = createNonFightPhaseState(from);
+        const beforeRepeat = structuredClone(state);
+        const onChange = vi.fn();
+
+        const detach = attachKeyboard(target, state, enableWordSet, onChange);
+
+        const repeatEvent = createKeyDownEvent('Enter', { repeat: true });
+        target.dispatchEvent(repeatEvent);
+
+        expect(repeatEvent.preventDefault).toHaveBeenCalledTimes(1);
+        expect(repeatEvent.defaultPrevented).toBe(true);
+        expect(state.phase).toBe(from);
+        expect(state).toEqual(beforeRepeat);
+        expect(onChange).not.toHaveBeenCalled();
+
+        const freshEvent = createKeyDownEvent('Enter', { repeat: false });
+        target.dispatchEvent(freshEvent);
+
+        expect(freshEvent.preventDefault).toHaveBeenCalledTimes(1);
+        expect(freshEvent.defaultPrevented).toBe(true);
+        expect(state.phase).toBe(to);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(
+          { handled: true, action: 'phase', result: null },
+          state
+        );
+
+        detach();
+      }
+    );
 
     it('supports both getter functions and direct values, and custom event targets', () => {
       let currentState = createActiveFightState();

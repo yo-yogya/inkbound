@@ -1,13 +1,14 @@
 export const TUTORIAL_TEXT = [
-  'Type 3+ letter words before the attack line ends to block and strike.',
-  'Chain last-to-first letters for combo damage; every 5th repairs a key.',
-  'Cracked keys warn before jamming or breaking; foes adapt after Slime.',
+  'Type any 3+ letter word. Press Enter before Slime finishes its line.',
+  'One word blocks the hit. Keep firing! Use each word once per fight.',
+  'Link last to first (cat → tree → egg). Every 5 links repair a key.',
+  'Keys wear out as you use them. A broken key stays jammed until repaired.',
 ];
 
 export const MONSTER_FLAVOUR = [
-  'An ink-stained slime oozes across the keys onto your blank page.',
-  'A pale ghost haunts the ink ribbon, studying every keystroke.',
-  'A rattling skeleton clicks bone fingers to strike your slow keys.',
+  'A pink slime smiles at you. Then it swallows the spacebar.',
+  'A pale ghost trails blue sparks along your ink ribbon.',
+  'A cloaked skeleton draws a sword wreathed in green fire.',
 ];
 
 export const ATTACK_LINES = [
@@ -17,13 +18,13 @@ export const ATTACK_LINES = [
     'A slick glob drips onto the brass platen.',
     'Gooey tendrils creep beneath the spacebar.',
     'Wet slime clogs the rising silver typebars.',
-    'Green mire pools around your inked ribbon.',
+    'Pink jelly pools around your inked ribbon.',
     'Sticky gelatin drags across the clean sheet.',
     'A heavy slime tide floods the paper roller.',
   ],
   [
     'A cold whisper curls around the ink ribbon.',
-    'Pale mist drifts through the clacking keys.',
+    'Blue wisps dance between the clacking keys.',
     'Phantom fingers trace your fading margins.',
     'Spectral echoes mimic your fastest strokes.',
     'An icy draft chills the trembling carriage.',
@@ -37,20 +38,29 @@ export const ATTACK_LINES = [
     'A hollow skull leans over your frayed page.',
     'Skeletal claws lock onto your slowest keys.',
     'Sharp marrow-white ribs cage the carriage.',
-    'Hard bone strikers snap toward the margin.',
+    'A green blade slashes across the typebars.',
     'Rattling joints march across the ink sheet.',
     'Cold ivory teeth gnash beside the return arm.',
   ],
 ];
 
-export function pickAttackLine(monsterIndex = 0, randomFn = Math.random) {
+export function pickAttackLine(monsterIndex = 0, randomFn = Math.random, rotation = null) {
   const poolIndex =
     Number.isInteger(monsterIndex) && monsterIndex >= 0 && monsterIndex < ATTACK_LINES.length
       ? monsterIndex
       : 0;
-  const lines = ATTACK_LINES[poolIndex];
+  const pool = ATTACK_LINES[poolIndex];
+  if (rotation?.seen.size === pool.length) rotation.seen.clear();
+  const lines = rotation && pool.length > 1
+    ? pool.filter(line => line !== rotation.previous && !rotation.seen.has(line))
+    : pool;
   const raw = typeof randomFn === 'function' ? Number(randomFn()) : Math.random();
   const unit = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0;
   const index = Math.min(lines.length - 1, Math.max(0, Math.floor(unit * lines.length)));
-  return lines[index];
+  const line = lines[index];
+  if (rotation) {
+    rotation.seen.add(line);
+    rotation.previous = line;
+  }
+  return line;
 }

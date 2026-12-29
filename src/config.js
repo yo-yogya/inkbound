@@ -1,4 +1,19 @@
 export const CONFIG = {
+  score: {
+    perHp: 10,
+    paceBonus: 600,
+    paceStepMs: 100,
+    longWord: 8,
+    longChain: 10,
+  },
+  feedback: {
+    warningMs: 1000,
+    defeatMs: 720,
+    impactMs: 420,
+    messageMs: 1350,
+    keyMs: 145,
+    idleFrameMs: 1000 / 30,
+  },
   words: {
     minLength: 3,
   },

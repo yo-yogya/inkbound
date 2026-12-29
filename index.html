@@ -5,26 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
     <title>Inkbound</title>
+    <link rel="preload" as="image" href="./study.png" />
     <style>
-      html,
+      html {
+        background: #090909;
+        filter: grayscale(100%);
+      }
+
       body {
+        isolation: isolate;
         margin: 0;
-        height: 100%;
-        background: #0d0d0d;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        height: 100vh;
+        height: 100dvh;
+        background: #090909;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: -40px;
+        background: center / cover url('/study.png');
+        filter: blur(32px);
+        opacity: 0.24;
+        z-index: -1;
       }
 
       canvas {
         display: block;
-        border: 1px solid #333;
+        width: min(100vw, 133.3333vh, 1200px);
+        width: min(100vw, 133.3333dvh, 1200px);
+        height: auto;
+        box-shadow: 0 0 60px #020202, 0 0 0 1px #494949;
+        touch-action: manipulation;
+        user-select: none;
         cursor: pointer;
       }
 
       canvas:focus-visible {
         outline: 2px solid #f59e0b;
-        outline-offset: 2px;
+        outline-offset: -2px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
     </style>
   </head>
@@ -36,7 +64,12 @@
       tabindex="0"
       role="application"
       aria-label="Inkbound typing duel game"
+      aria-describedby="help"
     ></canvas>
+    <p class="sr-only" id="help">Press Enter to start. H for help, R for records on the title screen.
+      In combat, type any unused word of three or more letters and press Enter before the attack ends.
+      Backspace edits. Escape pauses. Zero toggles all sound. Eight toggles music. Nine toggles motion.</p>
+    <div class="sr-only" id="status" role="status" aria-atomic="true"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

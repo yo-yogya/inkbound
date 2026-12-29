@@ -1,14 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createSoundController } from '../src/ui/sound.js';
+import { createMusic, createSoundController } from '../src/ui/sound.js';
 
 const ALL_SOUND_METHODS = [
   'unlock',
+  'playUI',
   'playType',
   'playJam',
   'playCracked',
   'playAccept',
   'playReject',
   'playRepair',
+  'playAlert',
   'playHit',
   'playVictory',
   'playDefeat',
@@ -155,12 +157,14 @@ describe('Phase 2 sound controller (src/ui/sound.js)', () => {
       const sound = createSoundController(factory);
 
       const expectedNoteCounts = [
+        ['playUI', 1],
         ['playType', 1],
         ['playJam', 1],
         ['playCracked', 2],
         ['playAccept', 2],
         ['playReject', 2],
         ['playRepair', 3],
+        ['playAlert', 2],
         ['playHit', 2],
         ['playVictory', 4],
         ['playDefeat', 4],
@@ -238,5 +242,44 @@ describe('Phase 2 sound controller (src/ui/sound.js)', () => {
       expect(createdInstances[0].createOscillator).toHaveBeenCalledTimes(2);
       expect(createdInstances[0].createGain).toHaveBeenCalledTimes(2);
     });
+  });
+});
+describe('Background music', () => {
+  it('starts on demand, ducks and resumes the same looping track', () => {
+    const track = {
+      paused: true, currentTime: 12,
+      play: vi.fn(async () => { track.paused = false; }),
+      pause: vi.fn(() => { track.paused = true; }),
+      removeAttribute: vi.fn(), load: vi.fn(),
+    };
+    const factory = vi.fn(() => track);
+    const music = createMusic(factory);
+    music.sync(false);
+    expect(factory).not.toHaveBeenCalled();
+    music.sync(true);
+    expect(factory).toHaveBeenCalledWith('./music.mp3');
+    expect(track.loop).toBe(true);
+    const level = track.volume;
+    music.sync(true, true);
+    expect(track.volume).toBeLessThan(level);
+    expect(track.play).toHaveBeenCalledTimes(1);
+    music.sync(false);
+    expect(track.paused).toBe(true);
+    music.sync(true);
+    expect(track.volume).toBe(level);
+    expect(track.currentTime).toBe(12);
+    expect(factory).toHaveBeenCalledTimes(1);
+    music.stop();
+    expect(track.removeAttribute).toHaveBeenCalledWith('src');
+    expect(track.paused).toBe(true);
+  });
+
+  it('can retry after the browser blocks playback', async () => {
+    const track = { paused: true, play: vi.fn().mockRejectedValueOnce(Error()).mockResolvedValueOnce() };
+    const music = createMusic(() => track);
+    music.sync(true);
+    await Promise.resolve();
+    music.sync(true);
+    expect(track.play).toHaveBeenCalledTimes(2);
   });
 });

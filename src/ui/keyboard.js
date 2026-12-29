@@ -46,7 +46,7 @@ export function attachKeyboard(
   assertEventTarget(target);
 
   function onKeyDown(event) {
-    const state = typeof getState === 'function' ? getState() : getState;
+    const state = typeof getState === 'function' ? getState(event) : getState;
     const wordSet = typeof getWordSet === 'function' ? getWordSet() : getWordSet;
 
     const isFightKey = state?.phase === 'fight' && isFightInputKey(event);

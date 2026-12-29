@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { adaptMonster } from '../adapt/adapt.js';
 import { createKeys } from './keys.js';
+import { createJournal } from './journal.js';
 import { createFightState, resetFightRound } from './fight.js';
 import { MONSTER_FLAVOUR, TUTORIAL_TEXT } from './placeholders.js';
 
@@ -31,6 +32,7 @@ export function advancePhase(state) {
   }
 
   if (state.phase === 'won' || state.phase === 'lost') {
+    state.journal = createJournal();
     state.keys = createKeys();
     state.monsterIndex = 0;
     state.totalMonsters = CONFIG.monsters.length;

@@ -14,6 +14,7 @@ function extractKeyInfo(keyOrEvent) {
     return {
       key: keyOrEvent,
       hasModifier: false,
+      isRepeat: false,
     };
   }
 
@@ -21,23 +22,25 @@ function extractKeyInfo(keyOrEvent) {
     return {
       key: keyOrEvent.key,
       hasModifier: Boolean(keyOrEvent.ctrlKey || keyOrEvent.metaKey || keyOrEvent.altKey),
+      isRepeat: Boolean(keyOrEvent.repeat),
     };
   }
 
   return {
     key: null,
     hasModifier: false,
+    isRepeat: false,
   };
 }
 
 export function handleKeyInput(state, keyOrEvent, wordSet, nowMs = null) {
-  const { key, hasModifier } = extractKeyInfo(keyOrEvent);
+  const { key, hasModifier, isRepeat } = extractKeyInfo(keyOrEvent);
   if (!state || hasModifier || typeof key !== 'string') {
     return createInputResult(false, 'ignored');
   }
 
   if (state.phase !== 'fight') {
-    if (key === 'Enter' && ADVANCEABLE_PHASES.has(state.phase)) {
+    if (key === 'Enter' && !isRepeat && ADVANCEABLE_PHASES.has(state.phase)) {
       advancePhase(state);
       return createInputResult(true, 'phase');
     }

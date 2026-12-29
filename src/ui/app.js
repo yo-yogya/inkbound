@@ -1,322 +1,295 @@
 import { loadWordList } from '../core/words.js';
 import { advanceFight } from '../core/fight.js';
-import { isCracked, isBroken } from '../core/keys.js';
-import { createRunState, advancePhase } from '../core/run.js';
+import { createRunState } from '../core/run.js';
+import { handleKeyInput } from '../core/input.js';
+import { isBroken } from '../core/keys.js';
+import { CONFIG } from '../config.js';
 import { attachKeyboard } from './keyboard.js';
 import { renderFight, renderStatus } from './canvas.js';
-import { createSoundController } from './sound.js';
-import { createSpriteBank } from './sprites.js';
-
-const ADVANCEABLE_PHASES = new Set(['menu', 'intro', 'won', 'lost']);
-
-function resolveDefaultFrameFn(name) {
-  if (typeof window !== 'undefined' && typeof window[name] === 'function') {
-    return window[name].bind(window);
-  }
-  if (typeof globalThis !== 'undefined' && typeof globalThis[name] === 'function') {
-    return globalThis[name].bind(globalThis);
-  }
-  return null;
-}
-
-function captureSnapshot(state) {
-  if (!state || typeof state !== 'object') {
-    return null;
-  }
-
-  const keys = {};
-  if (state.keys && typeof state.keys === 'object') {
-    for (const [letter, key] of Object.entries(state.keys)) {
-      keys[letter] = {
-        wear: key?.wear ?? 0,
-        cracked: isCracked(key),
-        broken: isBroken(key),
-      };
-    }
-  }
-
-  return {
-    hp: state.hp ?? 0,
-    phase: state.phase ?? null,
-    keys,
-  };
-}
-
-function emitTransitionSounds(sound, before, after, outcome = null) {
-  if (!sound || !after) {
-    return;
-  }
-
-  if (outcome?.action === 'letter' || outcome?.action === 'backspace') {
-    sound.playType?.();
-  } else if (outcome?.action === 'jammed') {
-    sound.playJam?.();
-  } else if (outcome?.action === 'enter') {
-    if (outcome.result?.accepted) {
-      sound.playAccept?.();
-    } else if (outcome.result?.accepted === false) {
-      sound.playReject?.();
-    }
-  }
-
-  if (before && before.phase === 'fight') {
-    if ((after.hp ?? 0) < (before.hp ?? 0)) {
-      sound.playHit?.();
-    }
-
-    let anyRepaired = false;
-    let anyNewlyCracked = false;
-    let anyNewlyBroken = false;
-
-    if (after.keys && typeof after.keys === 'object') {
-      for (const [letter, afterKey] of Object.entries(after.keys)) {
-        const beforeKey = before.keys?.[letter];
-        if (!beforeKey || !afterKey) {
-          continue;
-        }
-
-        if ((afterKey.wear ?? 0) < beforeKey.wear) {
-          anyRepaired = true;
-        }
-
-        const afterBroken = isBroken(afterKey);
-        const afterCracked = isCracked(afterKey);
-
-        if (!beforeKey.broken && afterBroken) {
-          anyNewlyBroken = true;
-        } else if (!beforeKey.cracked && afterCracked && !afterBroken) {
-          anyNewlyCracked = true;
-        }
-      }
-    }
-
-    if (anyNewlyBroken && outcome?.action !== 'jammed') {
-      sound.playJam?.();
-    }
-    if (anyNewlyCracked) {
-      sound.playCracked?.();
-    }
-    if (anyRepaired) {
-      sound.playRepair?.();
-    }
-  }
-
-  if (before?.phase !== 'won' && after.phase === 'won') {
-    sound.playVictory?.();
-  } else if (before?.phase !== 'lost' && after.phase === 'lost') {
-    sound.playDefeat?.();
-  }
-}
+import { createMusic, createSoundController } from './sound.js';
+import { createSpriteBank, MONSTER_SPRITE_PATHS } from './sprites.js';
+import { createFeedback, snapshot } from './feedback.js';
+import { localStore, readRecords, updateRecords, saveRecords } from './records.js';
 
 export function startGame(canvas, options = {}) {
   const ctx = canvas?.getContext?.('2d');
-  if (!canvas || !ctx) {
-    throw new TypeError('Expected a canvas element with a 2d rendering context');
-  }
-
-  const opts = options && typeof options === 'object' ? options : {};
+  if (!ctx) throw new TypeError('Expected a canvas element with a 2d rendering context');
   const {
     fetchFn = globalThis.fetch,
     wordsUrl = './words.txt',
-    target = typeof window !== 'undefined' ? window : null,
+    target = globalThis.window,
     randomFn = Math.random,
-    requestFrame = resolveDefaultFrameFn('requestAnimationFrame'),
-    cancelFrame = resolveDefaultFrameFn('cancelAnimationFrame'),
+    requestFrame = target?.requestAnimationFrame?.bind(target),
+    cancelFrame = target?.cancelAnimationFrame?.bind(target),
     nowFn = () => performance.now(),
     sound = createSoundController(),
-  } = opts;
+    music = createMusic(),
+    store = localStore(),
+    motion = target?.matchMedia?.('(prefers-reduced-motion: no-preference)').matches ?? false,
+    announce = () => {},
+  } = options ?? {};
 
-  let state = null;
-  let wordSet = null;
-  let stopped = false;
-  let detachKeyboard = null;
-  let detachClick = null;
-  let frameId = null;
-  let lastTime = 0;
-  let pendingKeySnapshot = null;
-  let spriteBank = null;
+  const records = readRecords(store, motion);
+  const effects = createFeedback();
+  const regions = [];
+  const listeners = [];
+  const audio = () => records.muted ? null : sound;
+  const view = { records, regions, overlay: null, hover: null, newBest: false };
+  let interacted = false;
+  function syncMusic() {
+    music.sync(interacted && !records.muted && !records.musicOff && !target?.document?.hidden,
+      Boolean(view.overlay));
+  }
+  let state = null, words, stopped = false, frameId = null;
+  let lastTime = 0, lastPaint = 0, phaseStart = 0, pending, key;
+  const bank = options?.sprites === undefined ? createSpriteBank({
+    paths: { ...MONSTER_SPRITE_PATHS, study: './study.png', typewriter: './typewriter.png', foes: './foes.png' },
+    onLoad: draw,
+  }) : options.sprites;
 
   function draw() {
-    if (!stopped && state) {
-      renderFight(ctx, state, canvas.width, canvas.height, spriteBank);
+    if (stopped || !state) return;
+    const fighting = state.phase === 'fight';
+    const t = fighting ? state.fightMs : nowFn();
+    renderFight(ctx, state, canvas.width, canvas.height, bank, {
+      ...view, words, time: records.motion ? t : 0,
+      entryMs: records.motion && !fighting ? t - phaseStart : Infinity,
+      ...effects.sample(state.fightMs, records.motion),
+    });
+  }
+
+  function cancel() {
+    if (frameId !== null) cancelFrame?.(frameId);
+    frameId = null;
+  }
+
+  function schedule() {
+    if (stopped || view.overlay || (!records.motion && state.phase !== 'fight')) {
+      cancel();
+    } else if (requestFrame && frameId === null) {
+      frameId = requestFrame(tick);
     }
   }
 
-  spriteBank =
-    opts.sprites !== undefined ? opts.sprites : createSpriteBank({ onLoad: draw });
-
-  function cancelLoop() {
-    if (frameId !== null && typeof cancelFrame === 'function') {
-      const id = frameId;
-      frameId = null;
-      cancelFrame(id);
+  function phaseChanged() {
+    effects.clear();
+    phaseStart = nowFn();
+    view.hover = null;
+    if (state.phase === 'fight') {
+      lastTime = phaseStart;
+      announce(`Fight ${state.monster.name}. Type a word, then press Enter during the attack.`);
+    } else if (state.phase === 'won' || state.phase === 'lost') {
+      view.newBest = updateRecords(records, state);
+      saveRecords(store, records);
+      if (state.phase === 'won') audio()?.playVictory?.();
+      else audio()?.playDefeat?.();
+      announce(`You ${state.phase}. Score ${state.journal.score}. Press Enter to play again.`);
+    } else {
+      announce(`${state.monster.name}, ${state.monster.hp} HP. Press Enter to fight.`);
     }
   }
 
-  function scheduleNextFrame() {
-    if (stopped || !state || state.phase !== 'fight' || typeof requestFrame !== 'function') {
-      return;
+  function advance(now) {
+    const dt = Math.max(0, now - lastTime);
+    lastTime = now;
+    const boundary = dt >= state.pauseMs + state.attack.remainingMs;
+    const before = boundary ? snapshot(state) : null;
+    const attack = state.attack;
+    const remaining = attack.remainingMs;
+    advanceFight(state, dt, randomFn);
+    if (before && state.hp < before.hp) {
+      effects.emit(state, before, null, null, audio());
+      announce(`Hit. ${state.hp} HP remaining.`);
     }
-    frameId = requestFrame(tick);
-  }
-
-  function startLoop() {
-    if (stopped || !state || state.phase !== 'fight' || frameId !== null) {
-      return;
+    if (state.phase !== 'fight') phaseChanged();
+    else if (attack !== state.attack && state.attack.text) announce('Incoming attack. Submit now.');
+    else if (attack === state.attack && !attack.blocked &&
+      remaining > CONFIG.feedback.warningMs && attack.remainingMs <= CONFIG.feedback.warningMs) {
+      audio()?.playAlert?.();
     }
-    lastTime = nowFn();
-    scheduleNextFrame();
-  }
-
-  function cleanup() {
-    cancelLoop();
-
-    if (detachKeyboard) {
-      const detach = detachKeyboard;
-      detachKeyboard = null;
-      detach();
-    }
-
-    if (detachClick) {
-      const detach = detachClick;
-      detachClick = null;
-      detach();
-    }
-
-    spriteBank?.dispose?.();
   }
 
   function tick() {
     frameId = null;
-
-    if (stopped || !state || state.phase !== 'fight') {
-      return;
-    }
-
-    const before = captureSnapshot(state);
+    if (stopped || view.overlay) return;
     const now = nowFn();
-    const dtMs = Math.max(0, now - lastTime);
-    lastTime = now;
-
-    advanceFight(state, dtMs, randomFn);
-    emitTransitionSounds(sound, before, state, null);
-    draw();
-
-    if (stopped || state.phase !== 'fight') {
-      cancelLoop();
-      return;
+    const fighting = state.phase === 'fight';
+    if (fighting) advance(now);
+    if (fighting || now - lastPaint >= CONFIG.feedback.idleFrameMs) {
+      draw();
+      lastPaint = now;
     }
-
-    scheduleNextFrame();
+    schedule();
   }
 
-  function getKeyboardState() {
-    if (stopped) {
-      pendingKeySnapshot = null;
+  function toggleOverlay(name) {
+    if (name && state.phase === 'fight') {
+      advance(nowFn());
+      if (state.phase !== 'fight') {
+        draw();
+        schedule();
+        return;
+      }
+    }
+    view.overlay = name;
+    syncMusic();
+    view.hover = null;
+    lastTime = nowFn();
+    announce(name ? 'Press Escape or Enter to return.' : 'Resumed.');
+    draw();
+    schedule();
+  }
+
+  function pause() {
+    if (!stopped && state?.phase === 'fight' && !view.overlay) toggleOverlay('guide');
+  }
+
+  function control(action) {
+    interacted = true;
+    if (action === 'sound') records.muted = !records.muted;
+    if (action === 'music') records.musicOff = !records.musicOff;
+    audio()?.unlock?.();
+    audio()?.playUI?.(action);
+    syncMusic();
+    if (action === 'menu') {
+      state = createRunState();
+      phaseStart = nowFn();
+      view.hover = null;
+      view.newBest = false;
+      announce('Main menu. Press Enter to begin.');
+      draw();
+      schedule();
+      return;
+    }
+    if (['sound', 'motion', 'music'].includes(action)) {
+      if (action === 'motion') records.motion = !records.motion;
+      saveRecords(store, records);
+      draw();
+      schedule();
+    } else toggleOverlay(action === 'close' ? null : action);
+  }
+
+  function beforeInput(event) {
+    if (stopped || !event?.key || event.ctrlKey || event.metaKey || event.altKey) return null;
+    key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const fight = state.phase === 'fight';
+    let action;
+    if (key === '0') action = 'sound';
+    else if (key === '8') action = 'music';
+    else if (key === '9') action = 'motion';
+    else if (view.overlay && ['Escape', 'Enter', '?'].includes(key)) action = 'close';
+    else if (!view.overlay && key === 'Escape' && ['won', 'lost'].includes(state.phase)) action = 'menu';
+    else if (!view.overlay && (key === 'Escape' || key === '?' || (!fight && key === 'h'))) action = 'guide';
+    else if (!view.overlay && !fight && key === 'r') action = 'records';
+    if (action || view.overlay) {
+      if (action || key === 'Backspace') event.preventDefault?.();
+      if (action && !event.repeat) control(action);
       return null;
     }
-    pendingKeySnapshot = captureSnapshot(state);
+    if (fight) {
+      advance(nowFn());
+      if (state.phase !== 'fight') {
+        draw();
+        schedule();
+        return null;
+      }
+    }
+    pending = fight && key === 'Enter' ? snapshot(state) : null;
     return state;
   }
 
-  function onKeyboardChange(outcome, currentState) {
-    if (stopped || !currentState) {
-      return;
+  function afterInput(outcome) {
+    if (stopped) return;
+    interacted = true;
+    audio()?.unlock?.();
+    if (outcome.action === 'phase') {
+      syncMusic();
+      audio()?.playUI?.('advance');
     }
-
-    sound?.unlock?.();
-    const before = pendingKeySnapshot ?? captureSnapshot(currentState);
-    pendingKeySnapshot = null;
-
-    emitTransitionSounds(sound, before, currentState, outcome);
+    if (outcome.action !== 'phase') effects.emit(state, pending, key, outcome, audio());
+    if (outcome.action === 'phase' || state.phase !== 'fight') phaseChanged();
+    else if (outcome.result?.accepted) {
+      const next = isBroken(state.keys[state.lastLetter]) ? 'any' : state.lastLetter.toUpperCase();
+      announce(`Blocked. ${outcome.result.damage} damage. Next letter ${next}.`);
+    } else if (state.rejection) announce(`Rejected. ${state.rejection}.`);
+    else if (outcome.action === 'jammed') announce(`${key} jammed.`);
     draw();
+    schedule();
+  }
 
-    if (currentState.phase === 'fight') {
-      startLoop();
-    } else {
-      cancelLoop();
+  function hit(event) {
+    const box = canvas.getBoundingClientRect?.();
+    if (!box?.width || !box.height) return null;
+    const x = (event.clientX - box.left) * 800 / box.width;
+    const y = (event.clientY - box.top) * 600 / box.height;
+    return regions.findLast(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  }
+
+  function hover(event) {
+    const item = event.type === 'pointerleave' ? null : hit(event);
+    if (canvas.style) canvas.style.cursor = item || (!view.overlay && state.phase !== 'fight') ? 'pointer' : 'default';
+    canvas.title = item?.hint ?? '';
+    if (view.hover !== item?.action) {
+      if (item && event.pointerType !== 'touch' && (view.overlay || state.phase !== 'fight' || item.hint)) {
+        audio()?.playUI?.('hover');
+      }
+      view.hover = item?.action;
+      draw();
     }
   }
 
-  function onCanvasClick() {
-    if (stopped || !state) {
+  function click(event) {
+    if (stopped || !state) return;
+    const action = hit(event)?.action;
+    if (['sound', 'music', 'motion', 'guide', 'records', 'close', 'menu'].includes(action)) {
+      control(action);
       return;
     }
+    if (view.overlay || (!action && state.phase === 'fight')) return;
+    const eventKey = state.phase === 'fight' ? action : 'Enter';
+    if (!beforeInput({ key: eventKey })) return;
+    const outcome = handleKeyInput(state, eventKey, words, state.fightMs);
+    if (outcome.handled) afterInput(outcome);
+  }
 
-    sound?.unlock?.();
-    if (!ADVANCEABLE_PHASES.has(state.phase)) {
-      return;
-    }
-
-    const before = captureSnapshot(state);
-    advancePhase(state);
-    emitTransitionSounds(sound, before, state, { action: 'phase', result: null });
-    draw();
-
-    if (state.phase === 'fight') {
-      startLoop();
-    } else {
-      cancelLoop();
-    }
+  function listen(element, type, handler) {
+    if (!element?.addEventListener) return;
+    element.addEventListener(type, handler);
+    listeners.push(() => element.removeEventListener?.(type, handler));
   }
 
   function stop() {
-    if (stopped) {
-      return;
-    }
+    if (stopped) return;
     stopped = true;
-    cleanup();
+    cancel();
+    listeners.forEach(detach => detach());
+    bank?.dispose?.();
+    music.stop();
   }
 
-  renderStatus(ctx, 'Loading word list...', canvas.width, canvas.height, false);
-
+  renderStatus(ctx, 'Loading word list...', canvas.width, canvas.height);
   const ready = (async () => {
-    let loadedWords;
     try {
-      loadedWords = await loadWordList(fetchFn, wordsUrl);
+      words = await loadWordList(fetchFn, wordsUrl);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : String(err ?? 'Failed to load word list');
-      if (!stopped) {
-        renderStatus(ctx, message, canvas.width, canvas.height, true);
-      }
+      if (!stopped) renderStatus(ctx, err?.message ?? String(err), canvas.width, canvas.height, true);
       throw err;
     }
-
-    if (stopped) {
-      return;
-    }
-
-    wordSet = loadedWords;
+    if (stopped) return;
     state = createRunState();
-
-    detachKeyboard = attachKeyboard(
-      target,
-      getKeyboardState,
-      () => wordSet,
-      onKeyboardChange,
-      nowFn
-    );
-
-    if (typeof canvas.addEventListener === 'function') {
-      canvas.addEventListener('click', onCanvasClick);
-      detachClick = () => {
-        if (typeof canvas.removeEventListener === 'function') {
-          canvas.removeEventListener('click', onCanvasClick);
-        }
-      };
-    }
-
+    phaseStart = nowFn();
+    listeners.push(attachKeyboard(target, beforeInput, words, afterInput, () => state.fightMs));
+    listen(canvas, 'click', click);
+    listen(canvas, 'pointermove', hover);
+    listen(canvas, 'pointerleave', hover);
+    listen(target, 'blur', pause);
+    listen(target?.document, 'visibilitychange', () => {
+      if (target.document.hidden) pause();
+      syncMusic();
+    });
     draw();
-
-    if (!stopped && state.phase === 'fight') {
-      startLoop();
-    }
+    schedule();
   })();
 
-  return {
-    stop,
-    getState: () => state,
-    ready,
-  };
+  return { stop, getState: () => state, ready };
 }

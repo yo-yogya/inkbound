@@ -137,6 +137,26 @@ describe('Phase 2 Task 3: placeholders, letter-by-letter typing, and multi-monst
   });
 
   describe('letter-by-letter attack typing (advanceFight in run mode)', () => {
+    it('uses every line once per cycle and prevents back-to-back repeats at refill', () => {
+      const state = createRunState();
+      advancePhase(state);
+      advancePhase(state);
+      const pool = ATTACK_LINES[0];
+      let previous;
+      for (const pick of [0, 0.999, 0]) {
+        const cycle = new Set();
+        for (let i = 0; i < pool.length; i++) {
+          advanceFight(state, CONFIG.fight.attackPauseMs, () => pick);
+          expect(state.attack.text).not.toBe(previous);
+          previous = state.attack.text;
+          cycle.add(previous);
+          state.attack.blocked = true;
+          advanceFight(state, state.attack.totalMs);
+        }
+        expect(cycle).toEqual(new Set(pool));
+      }
+    });
+
     it('populates attack.text with shown === 0 after 1500 ms pause and increments shown per integer 120 ms charMs', () => {
       const state = createRunState();
       advancePhase(state);
